@@ -60,13 +60,17 @@ jobs:
           pairs=['victory','rooftops','nyamiha','upper','mobile']
           pairs=[name for name in pairs if (root/f'after-{name}.jpg').exists()]
           if pairs:
-              board=Image.new('RGB',(1400,len(pairs)*453),'#211813')
+              heights={name: (235 if name=='rooftops' else 453) for name in pairs}
+              board=Image.new('RGB',(1400,sum(heights.values())),'#211813')
               labels=ImageDraw.Draw(board)
-              for i,name in enumerate(pairs):
+              row=0
+              for name in pairs:
+                  height=heights[name]
                   for col,side in enumerate(['before','after']):
-                      pic=ImageOps.contain(Image.open(root/f'{side}-{name}.jpg').convert('RGB'),(686,420))
-                      board.paste(pic,(col*700+(700-pic.width)//2,i*453+9))
-                      labels.text((col*700+15,i*453+434),f'{side.title()} – {name}',fill='#efdbc3')
+                      pic=ImageOps.contain(Image.open(root/f'{side}-{name}.jpg').convert('RGB'),(686,height-28))
+                      board.paste(pic,(col*700+(700-pic.width)//2,row+5))
+                      labels.text((col*700+15,row+height-16),f'{side.title()} – {name}',fill='#efdbc3')
+                  row+=height
               board.save(root/'comparison-sheet.jpg',quality=88,optimize=True)
           postcard=root/'personalised-postcard.png'
           if postcard.exists():
