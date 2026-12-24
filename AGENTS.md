@@ -24,3 +24,9 @@ The build typechecks and writes to `dist/`. Run it before pushing. Use Chromium 
 [GitHub Pages](https://olgaiv39.github.io/advent-of-slop-03-snow-globe/) uses GitHub Actions. Keep `.github/workflows/pages.yml`, which publishes pushes to `main`. On a new copy of the repository, select GitHub Actions under Settings → Pages before publishing. If a publish failed before Pages was enabled, rerun the failed job.
 
 The calendar accepts public repositories owned by participants. The project owner submits the live page and repository on the Advent day page.
+
+## Review and publication
+
+Open one focused pull request from the task branch. Run the build and the checks listed in [development](docs/development.md). Keep QA captures in Actions artifacts. Use the existing task branch for fixes and validation.
+
+The repository owner reviews, merges and decides whether to remove branches. GitHub Pages builds and verifies releases from main through `.github/workflows/pages.yml`.
