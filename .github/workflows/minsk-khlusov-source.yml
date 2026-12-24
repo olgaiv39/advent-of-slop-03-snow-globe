@@ -1,0 +1,23 @@
+name: Check the Khlusov Bridge map geometry
+on:
+  push:
+    branches: [minsk-khlusov-review]
+permissions:
+  contents: read
+jobs:
+  map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Read bridge span coordinates and lanes from OpenStreetMap
+        run: |
+          curl -fsSL --max-time 25 -H 'User-Agent: MinskUnderGlass/1.0 (documenting local bridge geometry)' 'https://api.openstreetmap.org/api/0.6/map?bbox=27.5549,53.90615,27.5571,53.90735' -o "$RUNNER_TEMP/osm.xml"
+          python - <<'PY'
+          import os, xml.etree.ElementTree as ET
+          root=ET.parse(os.environ['RUNNER_TEMP']+'/osm.xml').getroot()
+          nodes={e.get('id'):(e.get('lat'),e.get('lon')) for e in root.findall('node')}
+          for way in root.findall('way'):
+              tags={e.get('k'):e.get('v') for e in way.findall('tag')}
+              if tags.get('bridge') and tags.get('highway'):
+                  print(way.get('id'), {k:tags.get(k) for k in ('name','highway','lanes','oneway','bridge')}, [nodes[e.get('ref')] for e in way.findall('nd')])
+          PY
