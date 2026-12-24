@@ -2,6 +2,7 @@ import { clamp } from './snow.js';
 import type { Snowfield } from './snow.js';
 import { paintRoofs } from './rooftops.js';
 import { refineRiverfront, riverReflections } from './riverfront.js';
+import { excludeUpperBridge, paintBridgeReflections, paintUpperBridge } from './upper-bridge.js';
 
 export const views=['victory','river','upper'] as const;
 export type View=typeof views[number];
@@ -62,6 +63,7 @@ function shadePhoto(p:Photo,lighting:Lighting,view:View){
   c.filter=`brightness(${profile.brightness}) saturate(${profile.saturation})`;
   c.drawImage(source,0,0);
   if(view==='river')refineRiverfront(c,source,grade.width,grade.height);
+  if(view==='upper')paintUpperBridge(c,grade.width,grade.height,lighting);
   c.restore();
   c.save();c.globalCompositeOperation='source-atop';c.fillStyle=profile.tint;c.globalAlpha=profile.wash;
   c.fillRect(0,0,grade.width,grade.height);c.restore();
@@ -202,6 +204,12 @@ function water(c:CanvasRenderingContext2D,p:Placement,view:View,f:Frame){
   c.beginPath();
   bounds.forEach(([u,v],i)=>{const [x,y]=artPoint(p,u,v);if(i===0)c.moveTo(x,y);else c.lineTo(x,y);});
   c.closePath();c.clip();
+  if(isUpper){
+    const project=(u:number,v:number)=>artPoint(p,u,v);
+    c.beginPath();c.rect(p.left-p.width*.2,p.top,p.width*1.4,p.height);
+    excludeUpperBridge(c,project);c.clip('evenodd');
+    paintBridgeReflections(c,project,p.width,p.height,f.time,f.lighting);
+  }
   c.globalCompositeOperation='screen';
   if(!isUpper)for(const [u,start,length,width,colour] of riverReflections){
     const warm=colour==='warm',blue=colour==='blue';

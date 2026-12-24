@@ -1,0 +1,91 @@
+name: Review the Khlusov Bridge miniature
+on:
+  push:
+    branches: [minsk-khlusov-review]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SITE: https://olgaiv39.github.io/advent-of-slop-03-snow-globe/
+      VITE_SITE_URL: https://olgaiv39.github.io/advent-of-slop-03-snow-globe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -q Pillow==11.3.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - name: Exercise the built globe and capture screenshots
+        run: |
+          npm install --prefix "$RUNNER_TEMP/minsk-browser" --no-save playwright@1.58.2
+          export MINSK_PLAYWRIGHT="$RUNNER_TEMP/minsk-browser/node_modules/playwright"
+          if command -v google-chrome > /dev/null; then
+            export MINSK_CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/minsk-browser/node_modules/.bin/playwright" install chromium
+          fi
+          mkdir -p qa-output
+          mkdir -p "$RUNNER_TEMP/minsk-www/advent-of-slop-03-snow-globe"
+          cp -a dist/. "$RUNNER_TEMP/minsk-www/advent-of-slop-03-snow-globe/"
+          python -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/minsk-www" > "$RUNNER_TEMP/minsk-server.log" 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 5 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/advent-of-slop-03-snow-globe/ -o /dev/null
+          MINSK_CAPTURE=1 MINSK_BEFORE=1 node tests/upper-town-browser.cjs "$SITE"
+          MINSK_CAPTURE=1 node tests/upper-town-browser.cjs
+          cmp qa-output/before-unchanged.json qa-output/after-unchanged.json
+          echo "Victory Square and the modern riverfront rendered identical Canvas frames."
+          node tests/browser.cjs
+      - name: Preserve verification images
+        if: always()
+        run: |
+          if ! compgen -G "qa-output/*.jpg" > /dev/null; then exit 0; fi
+          python - <<'PY'
+          from PIL import Image,ImageDraw,ImageOps
+          from pathlib import Path
+          root=Path('qa-output')
+          for variant in ['desktop','mobile']:
+              row_h=435 if variant=='desktop' else 606
+              width=1320 if variant=='desktop' else 680
+              col_w=width//2
+              sheet=Image.new('RGB',(width,3*row_h),'#241b16')
+              label=ImageDraw.Draw(sheet)
+              for i,light in enumerate(['blue','evening','midnight']):
+                  for col,phase in enumerate(['before','after']):
+                      pic=Image.open(root/f'{phase}-{variant}-{light}.jpg')
+                      if light=='evening' and phase=='after' and variant=='desktop':
+                          pic.resize((960,600),Image.Resampling.LANCZOS).save(root/'readme-upper.jpg',quality=84,optimize=True)
+                      pic=ImageOps.contain(pic,(col_w-10,row_h-28))
+                      sheet.paste(pic,(col*col_w+(col_w-pic.width)//2,i*row_h+4))
+                      label.text((col*col_w+12,(i+1)*row_h-15),f'{phase.title()} - {light.title()}',fill='#f0ddca')
+              sheet.save(root/f'comparison-{variant}.jpg',quality=90,optimize=True)
+          for kind in ['clean','personal']:
+              pic=Image.open(root/f'upper-{kind}.png').convert('RGB')
+              assert pic.size==(2400,1800)
+              pic.thumbnail((1200,900))
+              pic.save(root/f'upper-{kind}-postcard.jpg',quality=90,optimize=True)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add qa-output/*.jpg
+          git diff --cached --quiet && exit 0
+          git commit -m 'Capture the Khlusov Bridge in Chromium'
+          git push origin HEAD:minsk-khlusov-review
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        if: always()
+        with:
+          name: Khlusov Bridge — comparison and print-size postcards
+          path: |
+            qa-output/*desktop*
+            qa-output/*mobile*
+            qa-output/upper-*
+          retention-days: 30
