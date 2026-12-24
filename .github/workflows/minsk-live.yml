@@ -1,0 +1,46 @@
+name: Verify the published Minsk snow globe
+on:
+  push:
+    branches: [minsk-globe-live]
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SITE: https://olgaiv39.github.io/advent-of-slop-03-snow-globe/
+      VITE_SITE_URL: https://olgaiv39.github.io/advent-of-slop-03-snow-globe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Compare live HTML, scene plates and social preview
+        run: |
+          for i in {1..36}; do
+            if curl -fsS -H 'Cache-Control: no-cache' "$SITE?release=$GITHUB_SHA" -o "$RUNNER_TEMP/minsk-file" && cmp -s dist/index.html "$RUNNER_TEMP/minsk-file"; then break; fi
+            sleep 4
+          done
+          cmp dist/index.html "$RUNNER_TEMP/minsk-file"
+          while IFS= read -r file; do
+            curl -fsS -H 'Cache-Control: no-cache' "$SITE${file#dist/}?release=$GITHUB_SHA" -o "$RUNNER_TEMP/minsk-file"
+            cmp "$file" "$RUNNER_TEMP/minsk-file"
+          done < <(find dist/art dist/assets -type f | sort)
+          curl -fsS -H 'Cache-Control: no-cache' "${SITE}preview.png?release=$GITHUB_SHA" -o "$RUNNER_TEMP/minsk-file"
+          cmp dist/preview.png "$RUNNER_TEMP/minsk-file"
+          echo 'The public page, scene plates, bundles and social preview match the build.'
+      - name: Exercise the public experience in Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/minsk-browser" --no-save playwright@1.58.2
+          export MINSK_PLAYWRIGHT="$RUNNER_TEMP/minsk-browser/node_modules/playwright"
+          if command -v google-chrome > /dev/null; then
+            export MINSK_CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/minsk-browser/node_modules/.bin/playwright" install chromium
+          fi
+          node tests/browser.cjs "$SITE"
