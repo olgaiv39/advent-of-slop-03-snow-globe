@@ -68,6 +68,13 @@ jobs:
                       sheet.paste(pic,(col*col_w+(col_w-pic.width)//2,i*row_h+4))
                       label.text((col*col_w+12,(i+1)*row_h-15),f'{phase.title()} - {light.title()}',fill='#f0ddca')
               sheet.save(root/f'comparison-{variant}.jpg',quality=90,optimize=True)
+          details=Image.new('RGB',(960,300),'#241b16')
+          for col,phase in enumerate(['before','after']):
+              pic=Image.open(root/f'{phase}-desktop-evening.jpg').crop((933,472,1206,637))
+              pic=ImageOps.contain(pic.resize((546,330),Image.Resampling.LANCZOS),(472,281))
+              details.paste(pic,(col*480+4,4))
+              ImageDraw.Draw(details).text((col*480+14,285),phase.title(),fill='#f0ddca')
+          details.save(root/'bridge-detail.jpg',quality=92,optimize=True)
           for kind in ['clean','personal']:
               pic=Image.open(root/f'upper-{kind}.png').convert('RGB')
               assert pic.size==(2400,1800)
@@ -88,4 +95,5 @@ jobs:
             qa-output/*desktop*
             qa-output/*mobile*
             qa-output/upper-*
+            qa-output/bridge-detail.jpg
           retention-days: 30
