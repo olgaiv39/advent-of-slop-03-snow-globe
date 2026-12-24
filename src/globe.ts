@@ -16,16 +16,16 @@ function load(name:string){
   return image.decode().then(()=>image);
 }
 const profiles={
-  blue:{brightness:1.15,tint:'#769ad4',wash:.19,sky:'#426b9b',skyAlpha:.33,gold:.28,shine:.60,flake:.74,saturation:.78},
+  blue:{brightness:1.15,tint:'#769ad4',wash:.19,sky:'#5985b3',skyAlpha:.39,gold:.28,shine:.60,flake:.74,saturation:.78},
   evening:{brightness:1.01,tint:'#243763',wash:.14,sky:'#254368',skyAlpha:.30,gold:.67,shine:.73,flake:.88,saturation:.92},
   midnight:{brightness:.73,tint:'#151e45',wash:.25,sky:'#101e46',skyAlpha:.38,gold:1,shine:.89,flake:.94,saturation:.73},
 } as const;
 type Photo={source:HTMLImageElement;grade:HTMLCanvasElement;lighting?:Lighting};
 type Placement={left:number;top:number;width:number;height:number;pan:number};
 const miniatures:Record<View,{width:number;base:number;shelves:number;seed:number}> = {
-  victory:{width:1.60,base:.715,shelves:0,seed:615},
-  river:{width:1.83,base:.655,shelves:1,seed:348},
-  upper:{width:1.75,base:.69,shelves:1,seed:495},
+  victory:{width:1.60,base:.766,shelves:0,seed:615},
+  river:{width:1.83,base:.719,shelves:1,seed:348},
+  upper:{width:1.75,base:.746,shelves:1,seed:495},
 };
 export function framing(width:number,height:number,form:'wide'|'tall'|'quiet'|'postcard'|'clean'):Geometry{
   const independent=form==='clean'||form==='quiet';
@@ -214,32 +214,60 @@ function flakes(c:CanvasRenderingContext2D,g:Geometry,snow:Snowfield,front:boole
 
 function ledge(c:CanvasRenderingContext2D,g:Geometry){
   const {x,y,r}=g;
-  const fill=c.createLinearGradient(0,y+r*.54,0,y+r);
-  fill.addColorStop(0,'#a4a8a2');fill.addColorStop(.24,'#566370');fill.addColorStop(.48,'#292f34');fill.addColorStop(1,'#10100f');
+  const fill=c.createLinearGradient(0,y+r*.60,0,y+r*.93);
+  fill.addColorStop(0,'#565d5d');fill.addColorStop(.31,'#454e51');fill.addColorStop(.59,'#2c3437');fill.addColorStop(1,'#151c21');
   c.fillStyle=fill;
-  c.beginPath();c.moveTo(x-r*.77,y+r*.54);
-  c.bezierCurveTo(x-r*.77,y+r*.69,x-r*.60,y+r*.93,x-r*.44,y+r*.93);
-  c.lineTo(x+r*.44,y+r*.93);
-  c.bezierCurveTo(x+r*.61,y+r*.93,x+r*.77,y+r*.69,x+r*.77,y+r*.54);
-  c.bezierCurveTo(x+r*.35,y+r*.77,x-r*.39,y+r*.77,x-r*.77,y+r*.54);
+  c.beginPath();c.moveTo(x-r*.77,y+r*.565);
+  c.bezierCurveTo(x-r*.76,y+r*.66,x-r*.62,y+r*.86,x-r*.43,y+r*.927);
+  c.lineTo(x+r*.43,y+r*.927);
+  c.bezierCurveTo(x+r*.62,y+r*.86,x+r*.76,y+r*.66,x+r*.77,y+r*.565);
+  c.bezierCurveTo(x+r*.48,y+r*.782,x-r*.48,y+r*.782,x-r*.77,y+r*.565);
   c.fill();
-  c.fillStyle='#969fa17c';c.beginPath();c.ellipse(x,y+r*.589,r*.747,r*.135,0,0,Math.PI*2);c.fill();
+  const depth=radial(c,x,y+r*.685,r*.57,[[0,'#a5aea936'],[.82,'#87988d17'],[1,'#aeb1a700']]);
+  c.fillStyle=depth;c.fillRect(x-r*.65,y+r*.58,r*1.3,r*.26);
+}
+function seat(c:CanvasRenderingContext2D,g:Geometry,front:boolean){
+  const {x,y,r}=g,cy=y+r*.900,wide=r*.551,tall=r*.111;
+  const metal=c.createLinearGradient(x-wide,cy,x+wide,cy+tall);
+  metal.addColorStop(0,'#5d482b');metal.addColorStop(.26,'#a08052');metal.addColorStop(.56,'#33291e');
+  metal.addColorStop(.85,'#85633e');metal.addColorStop(1,'#cc9f62');
+  if(!front){
+    c.fillStyle='#151311';
+    c.beginPath();c.ellipse(x,cy,wide,tall,0,0,Math.PI*2);c.fill();
+    c.strokeStyle=metal;c.lineWidth=r*.0085;c.stroke();
+  }else{
+    const lip=c.createLinearGradient(0,cy-r*.031,0,cy+tall);
+    lip.addColorStop(0,'#221b16');lip.addColorStop(.45,'#2d2117');lip.addColorStop(1,'#755233');
+    c.fillStyle=lip;
+    c.beginPath();c.ellipse(x,cy,wide,tall,0,0,Math.PI);
+    c.bezierCurveTo(x-wide*.68,cy+tall*.64,x+wide*.67,cy+tall*.60,x+wide,cy);c.fill();
+    c.strokeStyle=metal;c.lineWidth=r*.0085;
+    c.beginPath();c.ellipse(x,cy,wide,tall,0,.03,Math.PI-.03);c.stroke();
+    c.strokeStyle='#e2bc8350';c.lineWidth=r*.0022;
+    c.beginPath();c.ellipse(x,cy-r*.008,wide*.967,tall*.79,0,.03,Math.PI-.03);c.stroke();
+  }
+}
+function limitGlass(c:CanvasRenderingContext2D,g:Geometry){
+  c.beginPath();c.rect(g.x-g.r-1,g.y-g.r-1,g.r*2+2,g.r*1.904+1);c.clip();
 }
 function caustics(c:CanvasRenderingContext2D,g:Geometry,f:Frame){
   const {x,y,r}=g;
-  c.save();orb(c,x,y,r);c.clip();
+  c.save();limitGlass(c,g);orb(c,x,y,r);c.clip();
   // Thin outer optical zone with a curved studio reflection and a lower caustic.
   const edge=c.createRadialGradient(x,y,r*.79,x,y,r);
   edge.addColorStop(0,'#bbc7df00');edge.addColorStop(.77,'#8daed12b');
   edge.addColorStop(.895,'#0d1e2d60');edge.addColorStop(.975,'#e9f1fb74');edge.addColorStop(1,'#f1dfbf38');
   c.fillStyle=edge;c.fillRect(x-r,y-r,r*2,r*2);
-  const window=c.createLinearGradient(x-r*.91,y-r*.65,x-r*.48,y+r*.19);
-  window.addColorStop(0,'#f7f3e7ae');window.addColorStop(.25,'#d7e5fac0');window.addColorStop(.62,'#c6daea38');window.addColorStop(1,'#a0b7d400');
+  const window=c.createLinearGradient(x-r*.92,y-r*.59,x-r*.39,y-r*.21);
+  window.addColorStop(0,'#f7f3e718');window.addColorStop(.25,'#e1e9fa8c');
+  window.addColorStop(.62,'#c6daea49');window.addColorStop(1,'#a0b7d400');
   c.globalAlpha=.72+profiles[f.lighting].shine*.22;
   c.fillStyle=window;c.beginPath();c.moveTo(x-r*.89,y-r*.40);
-  c.bezierCurveTo(x-r*.82,y-r*.69,x-r*.61,y-r*.827,x-r*.44,y-r*.86);
-  c.bezierCurveTo(x-r*.66,y-r*.72,x-r*.79,y-r*.44,x-r*.84,y-r*.17);
-  c.bezierCurveTo(x-r*.87,y-r*.27,x-r*.89,y-r*.32,x-r*.89,y-r*.40);c.fill();
+  c.bezierCurveTo(x-r*.82,y-r*.69,x-r*.68,y-r*.79,x-r*.51,y-r*.855);
+  c.bezierCurveTo(x-r*.65,y-r*.736,x-r*.79,y-r*.44,x-r*.855,y-r*.18);
+  c.bezierCurveTo(x-r*.866,y-r*.27,x-r*.888,y-r*.32,x-r*.89,y-r*.40);c.fill();
+  const reflection=radial(c,x-r*.675,y-r*.695,r*.26,[[0,'#f5f2e954'],[.46,'#dedfeb26'],[1,'#a2b3cd00']]);
+  c.fillStyle=reflection;c.fillRect(x-r*.98,y-r*.98,r*.55,r*.57);
   const grad=c.createLinearGradient(x-r,y-r,x+r,y+r);
   grad.addColorStop(0,'#e6f4ffc0');grad.addColorStop(.44,'#99c1e044');grad.addColorStop(.75,'#e7b66c80');grad.addColorStop(1,'#f5d49026');
   c.strokeStyle=grad;c.lineWidth=Math.max(.9,r*.0049);c.beginPath();c.arc(x,y,r*.989,-2.36,-.37);c.stroke();
@@ -253,7 +281,7 @@ function caustics(c:CanvasRenderingContext2D,g:Geometry,f:Frame){
 const warmFlares:readonly Point[]=[[.56,-.68],[.73,-.56],[.88,-.36],[.92,-.13],[.99,.05]];
 function reflections(c:CanvasRenderingContext2D,g:Geometry,f:Frame){
   const {x,y,r}=g;
-  c.save();orb(c,x,y,r*.998);c.clip();
+  c.save();limitGlass(c,g);orb(c,x,y,r*.998);c.clip();
   for(const [i,[u,v]] of warmFlares.entries()){
     const k=r*(i%2?.049:.035),xx=x+r*(u-f.angle*.025),yy=y+r*v;
     c.globalAlpha=(.67+Math.sin(f.time*.58+i)*.15)*profiles[f.lighting].shine;
@@ -308,6 +336,9 @@ export class Workshop {
     c.fillStyle=halo;c.fillRect(x-r*1.7,y-r*1.6,r*3.4,r*3.1);
 
     const ground=y+r*1.30;
+    c.save();c.translate(x+r*.07,ground+r*.05);c.scale(1,.17);c.translate(-(x+r*.07),-(ground+r*.05));
+    c.fillStyle=radial(c,x+r*.07,ground+r*.05,r*.90,[[0,'#bc7f384b'],[.52,'#ae713c21'],[1,'#c37f4400']]);
+    c.fillRect(x-r,ground-r,r*2,r*2);c.restore();
     c.save();c.translate(x,ground);c.scale(1,.21);c.translate(-x,-ground);
     c.fillStyle=radial(c,x,ground,r*1.17,[[0,'#090704fb'],[.55,'#120b09b8'],[1,'#1c130a00']]);
     c.fillRect(x-r*1.2,ground-r*1.2,r*2.4,r*2.4);
@@ -315,10 +346,15 @@ export class Workshop {
 
     c.save();
     c.translate(x,y+r*1.25);c.rotate(f.tilt);c.translate(-x,-(y+r*1.25));
-    c.save();orb(c,x,y,r*.997);c.clip();
+    if(this.base){plinth(c,g,this.base);seat(c,g,false);}
+    c.save();limitGlass(c,g);orb(c,x,y,r*.997);c.clip();
     if(this.room){
       c.save();c.globalAlpha=.71;
       c.translate(x,y);c.scale(1.075,1.035);c.translate(-x,-y);
+      cover(c,this.room,w,h);c.restore();
+      c.save();c.beginPath();c.arc(x,y,r*.997,0,Math.PI*2);c.arc(x,y,r*.835,0,Math.PI*2,true);c.clip('evenodd');
+      c.globalAlpha=.30;
+      c.translate(x,y);c.scale(1.16,1.14);c.translate(-x,-y);
       cover(c,this.room,w,h);c.restore();
     }
     const fluid=c.createRadialGradient(x-r*.12,y-r*.15,r*.04,x,y,r);
@@ -326,9 +362,10 @@ export class Workshop {
     fluid.addColorStop(.77,`rgba(54,85,134,${profile.skyAlpha*.91})`);
     fluid.addColorStop(1,'#132c4899');
     c.fillStyle=fluid;c.fillRect(x-r,y-r,r*2,r*2);
-    const sky=c.createLinearGradient(0,y-r,0,y+r*.23);
-    sky.addColorStop(0,'#13274015');sky.addColorStop(.68,profile.sky+'60');sky.addColorStop(1,'#9bbeda4c');
-    c.fillStyle=sky;c.fillRect(x-r,y-r,r*2,r*1.23);
+    const sky=c.createLinearGradient(0,y-r,0,y+r*.73);
+    sky.addColorStop(0,'#13274015');sky.addColorStop(.52,profile.sky+'64');
+    sky.addColorStop(.72,'#9bbeda36');sky.addColorStop(1,'#9bbeda00');
+    c.fillStyle=sky;c.fillRect(x-r,y-r,r*2,r*1.73);
     const back=radial(c,x+r*.11,y-r*.16,r*.86,[[0,'#b9d1e329'],[1,'#678eae00']]);
     c.fillStyle=back;c.fillRect(x-r,y-r,r*2,r*2);
     flakes(c,g,snow,false,f);
@@ -340,7 +377,7 @@ export class Workshop {
     flakes(c,g,snow,true,f);
     c.restore();
     caustics(c,g,f);reflections(c,g,f);
-    if(this.base)plinth(c,g,this.base);
+    if(this.base)seat(c,g,true);
     c.restore();
   }
 }
