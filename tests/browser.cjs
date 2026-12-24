@@ -45,6 +45,8 @@ async function desktop(browser){
   await waitScene(p,'victory');
   await photos(p,'01-victory-square');
   const before=await pic(p);
+  await p.waitForTimeout(140);
+  assert.equal(await pic(p),before,'Reduced motion holds the resting illustration still');
   await p.locator('#shake').click();await p.waitForTimeout(120);
   assert.notEqual(await pic(p),before);
   await p.locator('#globe-hit').focus();await p.keyboard.press('ArrowRight');
@@ -158,6 +160,16 @@ async function frameRate(browser){
     ob.observe(stage,{attributes:true,attributeFilter:['data-frames']});
   }));
   assert.ok(fps>=26,`Animation cadence ${fps.toFixed(1)} fps`);
+  const stopped=await p.evaluate(()=>{
+    const stage=document.querySelector('.stage'),count=stage.dataset.frames;
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    return count;
+  });
+  await p.waitForTimeout(820);
+  assert.equal(await p.locator('.stage').getAttribute('data-frames'),stopped);
+  await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
+  await p.waitForFunction(count=>document.querySelector('.stage').dataset.frames!==count,stopped);
   console.log('GLOBE_FPS',fps.toFixed(1));
   assert.deepEqual(errors,[]);
   await context.close();

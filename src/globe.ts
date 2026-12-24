@@ -31,8 +31,8 @@ export function framing(width:number,height:number,form:'wide'|'tall'|'quiet'|'p
   const independent=form==='clean'||form==='quiet';
   const narrow=form==='tall';
   const short=narrow&&height<552;
-  const r=Math.min(width*(narrow?.456:independent?.43:.333),height*(short?.311:narrow?.337:.398));
-  return {x:width*(narrow||independent?.5:form==='postcard'?.70:.656),y:height*(short?.522:narrow?.545:form==='postcard'?.475:.451),r};
+  const r=Math.min(width*(narrow?.456:independent?.43:.333),height*(short?.311:narrow?.337:form==='postcard'?.347:.398));
+  return {x:width*(narrow||independent?.5:form==='postcard'?.669:.656),y:height*(short?.522:narrow?.545:form==='postcard'?.479:.451),r};
 }
 const createLayer=()=>document.createElement('canvas');
 const ease=(n:number)=>n*n*(3-2*n);
