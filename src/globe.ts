@@ -1,5 +1,7 @@
 import { clamp } from './snow.js';
 import type { Snowfield } from './snow.js';
+import { paintRoofs } from './rooftops.js';
+import { refineRiverfront, riverReflections } from './riverfront.js';
 
 export const views=['victory','river','upper'] as const;
 export type View=typeof views[number];
@@ -48,7 +50,7 @@ function cover(c:CanvasRenderingContext2D,img:HTMLImageElement,w:number,h:number
 function orb(c:CanvasRenderingContext2D,x:number,y:number,r:number){
   c.beginPath();c.arc(x,y,r,0,Math.PI*2);
 }
-function shadePhoto(p:Photo,lighting:Lighting){
+function shadePhoto(p:Photo,lighting:Lighting,view:View){
   if(p.lighting===lighting)return p.grade;
   const {source,grade}=p,profile=profiles[lighting];
   if(grade.width!==source.naturalWidth||grade.height!==source.naturalHeight){
@@ -58,9 +60,12 @@ function shadePhoto(p:Photo,lighting:Lighting){
   c.clearRect(0,0,grade.width,grade.height);
   c.save();
   c.filter=`brightness(${profile.brightness}) saturate(${profile.saturation})`;
-  c.drawImage(source,0,0);c.restore();
+  c.drawImage(source,0,0);
+  if(view==='river')refineRiverfront(c,source,grade.width,grade.height);
+  c.restore();
   c.save();c.globalCompositeOperation='source-atop';c.fillStyle=profile.tint;c.globalAlpha=profile.wash;
   c.fillRect(0,0,grade.width,grade.height);c.restore();
+  if(view==='victory')paintRoofs(c,grade.width,grade.height,lighting);
   p.lighting=lighting;
   return grade;
 }
@@ -86,30 +91,36 @@ function plane(c:CanvasRenderingContext2D,img:HTMLCanvasElement,g:Geometry,view:
   return p;
 }
 
-const leftLane:Road=[[.492,.23],[.465,.40],[.416,.467],[.317,.493],[.205,.543],[.126,.641],[.099,.721],[.143,.801],[.227,.861],[.348,.905]];
-const rightLane:Road=[[.852,.831],[.919,.741],[.906,.655],[.847,.568],[.739,.514],[.627,.465],[.567,.400],[.522,.244]];
+const leftLane:Road=[[.443,.443],[.427,.492],[.376,.511],[.299,.530],[.209,.562],[.135,.616],[.101,.690],[.121,.760],[.175,.815],[.251,.863],[.337,.902]];
+const rightLane:Road=[[.689,.895],[.797,.859],[.873,.806],[.913,.728],[.898,.659],[.844,.605],[.762,.565],[.662,.533],[.584,.498],[.555,.438]];
 const avenue:Road=[[.16,.728],[.31,.715],[.47,.687],[.64,.654],[.80,.627],[.91,.612]];
 const upperRoad:Road=[[.14,.781],[.23,.756],[.35,.719],[.50,.675],[.65,.638],[.81,.620]];
 function lane(p:Placement,path:Road,amount:number){
   const k=amount*(path.length-1),i=Math.min(path.length-2,Math.floor(k)),r=k-i;
-  const [u,v]=path[i]!,[a,b]=path[i+1]!;
-  return {here:artPoint(p,u+(a-u)*r,v+(b-v)*r),turn:Math.atan2((b-v)*p.height,(a-u)*p.width)};
+  const before=path[Math.max(0,i-1)]!,a=path[i]!,b=path[i+1]!,after=path[Math.min(path.length-1,i+2)]!;
+  const coordinate=(n:0|1)=>.5*(2*a[n]+(-before[n]+b[n])*r+
+    (2*before[n]-5*a[n]+4*b[n]-after[n])*r*r+(-before[n]+3*a[n]-3*b[n]+after[n])*r*r*r);
+  const velocity=(n:0|1)=>.5*((-before[n]+b[n])+2*(2*before[n]-5*a[n]+4*b[n]-after[n])*r+
+    3*(-before[n]+3*a[n]-3*b[n]+after[n])*r*r);
+  return {here:artPoint(p,coordinate(0),coordinate(1)),turn:Math.atan2(velocity(1)*p.height,velocity(0)*p.width),depth:coordinate(1)};
 }
 function vehicle(c:CanvasRenderingContext2D,p:Placement,path:Road,t:number,n:number,reverse:boolean,light:number){
   const a=(t/(n===0?19:23)+n*.317)%1,opacity=Math.min(1,a*9,(1-a)*9);
   if(opacity<.02)return;
-  const {here:[x,y],turn}=lane(p,path,reverse?1-a:a);
-  const size=clamp(p.width*.0108,2,15);
+  const {here:[x,y],turn,depth}=lane(p,path,reverse?1-a:a);
+  const size=clamp(p.width*.0135*(.61+depth*.55),2,16);
   c.save();c.translate(x,y);c.rotate(turn+(reverse?Math.PI:0));c.globalAlpha=opacity;
   c.fillStyle='#19253299';c.fillRect(-size*.56,-size*.27,size*1.18,size*.65);
   c.fillStyle=n%2?'#8f8b81':'#4c5561';
   c.beginPath();c.roundRect(-size*.50,-size*.31,size,.60*size,size*.10);c.fill();
   c.fillStyle='#233541';c.fillRect(-size*.08,-size*.23,size*.24,size*.45);
-  c.fillStyle='#ffedc4';c.fillRect(size*.42,-size*.28,size*.14,size*.13);c.fillRect(size*.42,size*.12,size*.14,size*.13);
+  c.fillStyle='#ffe2ad';c.fillRect(size*.42,-size*.28,size*.14,size*.13);c.fillRect(size*.42,size*.12,size*.14,size*.13);
   c.fillStyle='#da7661';c.fillRect(-size*.52,-size*.25,size*.12,size*.15);c.fillRect(-size*.52,size*.10,size*.12,size*.15);
   c.globalAlpha=opacity*(.33+light*.43);c.scale(1,.34);
   c.fillStyle=radial(c,size*.68,0,size*1.10,[[0,'#ffdea983'],[1,'#eaa45700']]);
-  c.fillRect(size*.30,-size*.8,size*1.50,size*1.6);c.restore();
+  c.fillRect(size*.30,-size*.8,size*1.50,size*1.6);
+  c.fillStyle=radial(c,-size*.63,0,size*.75,[[0,'#ff746150'],[1,'#e2535100']]);
+  c.fillRect(-size*1.38,-size*.75,size*1.5,size*1.5);c.restore();
 }
 const lampPoints:Record<View,Point[]>={
   victory:[[.20,.558],[.318,.646],[.269,.837],[.733,.826],[.805,.686],[.876,.591],[.772,.528],[.431,.439],[.577,.448]],
@@ -149,14 +160,7 @@ function embers(c:CanvasRenderingContext2D,p:Placement,view:View,f:Frame){
   }
   c.restore();
   if(view==='victory'){
-    const [x,y]=artPoint(p,.493,.788);
-    const size=p.width*.0069,flicker=.90+Math.sin(f.time*8.9)*.13;
-    c.fillStyle=radial(c,x,y,size*3,[[0,'#ffb35ea0'],[1,'#ff7b1600']]);
-    c.fillRect(x-size*3,y-size*3,size*6,size*6);
-    c.fillStyle='#f8b866';
-    c.beginPath();c.moveTo(x-size*.32,y);c.quadraticCurveTo(x-size*.58,y-size*.59,x+size*.12,y-size*flicker);
-    c.quadraticCurveTo(x+size*.52,y-size*.45,x+size*.30,y);c.closePath();c.fill();
-    c.fillStyle='#fff0c1';c.beginPath();c.ellipse(x,y-size*.21,size*.13,size*.24,.07,0,Math.PI*2);c.fill();
+    eternalFlame(c,p,f.time);
     if(!f.static){
       vehicle(c,p,leftLane,f.time,0,false,gold);
       vehicle(c,p,rightLane,f.time,1,false,gold);
@@ -165,6 +169,29 @@ function embers(c:CanvasRenderingContext2D,p:Placement,view:View,f:Frame){
     vehicle(c,p,view==='river'?avenue:upperRoad,f.time,0,false,gold);
     vehicle(c,p,view==='river'?avenue:upperRoad,f.time,2,true,gold);
   }
+}
+function eternalFlame(c:CanvasRenderingContext2D,p:Placement,time:number){
+  const [x,y]=artPoint(p,.493,.788),size=p.width*.0104;
+  const lean=Math.sin(time*5.2)*.17+Math.sin(time*9.1)*.063;
+  const breath=.92+.13*Math.sin(time*7.7)+.09*Math.sin(time*13.9);
+  c.save();c.translate(x,y);
+  c.save();c.scale(1,.40);
+  c.fillStyle=radial(c,0,0,size*3,[[0,'#f8a35d83'],[.46,'#df85422d'],[1,'#e3975200']]);
+  c.fillRect(-size*3,-size*3,size*6,size*6);c.restore();
+  c.fillStyle='#54433a';
+  c.beginPath();c.ellipse(0,size*.17,size*.45,size*.19,0,0,Math.PI*2);c.fill();
+  const heat=c.createLinearGradient(0,size*.14,0,-size*breath);
+  heat.addColorStop(0,'#fff0c1');heat.addColorStop(.29,'#ffc671');
+  heat.addColorStop(.72,'#f3944a');heat.addColorStop(1,'#f3a05339');
+  c.fillStyle=heat;
+  c.beginPath();c.moveTo(-size*.29,size*.06);
+  c.bezierCurveTo(-size*.55,-size*.33,-size*.15,-size*.44,size*lean,-size*breath);
+  c.bezierCurveTo(size*(lean+.29),-size*.61,size*.19,-size*.48,size*.32,-size*.27);
+  c.quadraticCurveTo(size*.43,-size*.04,size*.14,size*.09);c.closePath();c.fill();
+  c.fillStyle='#fff4cdb0';c.beginPath();c.moveTo(-size*.11,size*.055);
+  c.quadraticCurveTo(-size*.17,-size*.22,size*lean*.58,-size*(breath*.56));
+  c.quadraticCurveTo(size*.30,-size*.11,size*.12,size*.065);c.fill();
+  c.restore();
 }
 function water(c:CanvasRenderingContext2D,p:Placement,view:View,f:Frame){
   if(view==='victory')return;
@@ -176,6 +203,18 @@ function water(c:CanvasRenderingContext2D,p:Placement,view:View,f:Frame){
   bounds.forEach(([u,v],i)=>{const [x,y]=artPoint(p,u,v);if(i===0)c.moveTo(x,y);else c.lineTo(x,y);});
   c.closePath();c.clip();
   c.globalCompositeOperation='screen';
+  if(!isUpper)for(const [u,start,length,width,colour] of riverReflections){
+    const warm=colour==='warm',blue=colour==='blue';
+    for(let n=0;n<11;n++){
+      const depth=n/11, phase=u*97+n*2.83;
+      const v=start+length*depth;
+      const [x,y]=artPoint(p,u+(Math.sin(f.time*.70+phase)*.006+depth*.002)*(.35+depth),v);
+      const half=p.width*width*(.12+depth*.45)*(1+.25*Math.sin(f.time*.61+phase));
+      c.globalAlpha=(1-depth)*(.12+.26*(.5+.5*Math.sin(phase-f.time*.86)))*(warm?.37+gold*.70:.68);
+      c.fillStyle=warm?'#efd09b':blue?'#8fb8df':'#ccdeeb';
+      c.beginPath();c.ellipse(x,y,half,Math.max(.35,p.height*.0031*(.75+depth)),0,0,Math.PI*2);c.fill();
+    }
+  }
   for(let i=0;i<28;i++){
     const u=.12+((i*37)%77)/100,phase=i*2.395;
     const v=(isUpper?.805:.738-.073*u)+((i*17)%40)/185+.014*Math.sin(f.time*.67+phase);
@@ -212,19 +251,20 @@ function flakes(c:CanvasRenderingContext2D,g:Geometry,snow:Snowfield,front:boole
   }
 }
 
-function ledge(c:CanvasRenderingContext2D,g:Geometry){
-  const {x,y,r}=g;
-  const fill=c.createLinearGradient(0,y+r*.60,0,y+r*.93);
-  fill.addColorStop(0,'#565d5d');fill.addColorStop(.31,'#454e51');fill.addColorStop(.59,'#2c3437');fill.addColorStop(1,'#151c21');
+function ledge(c:CanvasRenderingContext2D,g:Geometry,view:View){
+  const {x,y,r}=g,level=y+r*(miniatures[view].base-.020);
+  // A shaped mounting foot under the snowy disc. The lower flanks remain glass.
+  const fill=c.createLinearGradient(0,level,0,y+r*.92);
+  fill.addColorStop(0,'#504e48a8');fill.addColorStop(.26,'#39332cdb');fill.addColorStop(1,'#241c16ed');
   c.fillStyle=fill;
-  c.beginPath();c.moveTo(x-r*.77,y+r*.565);
-  c.bezierCurveTo(x-r*.76,y+r*.66,x-r*.62,y+r*.86,x-r*.43,y+r*.927);
-  c.lineTo(x+r*.43,y+r*.927);
-  c.bezierCurveTo(x+r*.62,y+r*.86,x+r*.76,y+r*.66,x+r*.77,y+r*.565);
-  c.bezierCurveTo(x+r*.48,y+r*.782,x-r*.48,y+r*.782,x-r*.77,y+r*.565);
+  c.beginPath();c.moveTo(x-r*.50,level-r*.053);
+  c.quadraticCurveTo(x,y+r*.824,x+r*.50,level-r*.053);
+  c.bezierCurveTo(x+r*.42,level+r*.063,x+r*.31,y+r*.879,x+r*.27,y+r*.913);
+  c.quadraticCurveTo(x,y+r*.944,x-r*.27,y+r*.913);
+  c.bezierCurveTo(x-r*.31,y+r*.879,x-r*.42,level+r*.063,x-r*.50,level-r*.053);
   c.fill();
-  const depth=radial(c,x,y+r*.685,r*.57,[[0,'#a5aea936'],[.82,'#87988d17'],[1,'#aeb1a700']]);
-  c.fillStyle=depth;c.fillRect(x-r*.65,y+r*.58,r*1.3,r*.26);
+  c.strokeStyle='#c2a78055';c.lineWidth=r*.004;
+  c.beginPath();c.ellipse(x,y+r*.897,r*.27,r*.022,0,0,Math.PI);c.stroke();
 }
 function seat(c:CanvasRenderingContext2D,g:Geometry,front:boolean){
   const {x,y,r}=g,cy=y+r*.900,wide=r*.551,tall=r*.111;
@@ -273,9 +313,13 @@ function caustics(c:CanvasRenderingContext2D,g:Geometry,f:Frame){
   c.strokeStyle=grad;c.lineWidth=Math.max(.9,r*.0049);c.beginPath();c.arc(x,y,r*.989,-2.36,-.37);c.stroke();
   c.strokeStyle='#ffdc9678';c.lineWidth=Math.max(.8,r*.0026);c.beginPath();c.arc(x,y,r*.973,-.23,.54);c.stroke();
   c.strokeStyle='#d5efff41';c.lineWidth=r*.004;c.beginPath();c.arc(x,y,r*.985,2.14,3.54);c.stroke();
-  const contact=radial(c,x+r*.02,y+r*.84,r*.455,[[0,'#b4d2ec62'],[.52,'#d8cbad17'],[1,'#b3cde000']]);
+  const contact=radial(c,x+r*.11,y+r*.84,r*.53,[[0,'#d6c1a844'],[.48,'#d7ad7831'],[1,'#b3cde000']]);
   c.save();c.translate(x,y+r*.84);c.scale(1,.25);c.translate(-x,-(y+r*.84));c.fillStyle=contact;
   c.fillRect(x-r*.50,y+r*.32,r,r*1.04);c.restore();
+  const rim=c.createLinearGradient(x-r*.70,y+r*.48,x+r*.64,y+r*.80);
+  rim.addColorStop(0,'#b6d0e112');rim.addColorStop(.48,'#d1e1ea65');rim.addColorStop(1,'#e2b57034');
+  c.strokeStyle=rim;c.lineWidth=r*.0032;
+  c.beginPath();c.arc(x,y,r*.972,.60,1.14);c.stroke();
   c.restore();
 }
 const warmFlares:readonly Point[]=[[.56,-.68],[.73,-.56],[.88,-.36],[.92,-.13],[.99,.05]];
@@ -323,7 +367,7 @@ export class Workshop {
   private miniature(c:CanvasRenderingContext2D,g:Geometry,view:View,f:Frame,opacity:number){
     const model=this.models.get(view);if(!model||opacity<.005)return;
     c.save();c.globalAlpha=opacity;
-    const placement=plane(c,shadePhoto(model,f.lighting),g,view,f);
+    const placement=plane(c,shadePhoto(model,f.lighting,view),g,view,f);
     water(c,placement,view,f);
     embers(c,placement,view,f);
     c.restore();
@@ -369,7 +413,7 @@ export class Workshop {
     const back=radial(c,x+r*.11,y-r*.16,r*.86,[[0,'#b9d1e329'],[1,'#678eae00']]);
     c.fillStyle=back;c.fillRect(x-r,y-r,r*2,r*2);
     flakes(c,g,snow,false,f);
-    ledge(c,g);
+    ledge(c,g,f.view);
     if(f.from&&f.mix!==undefined&&f.mix<1){
       this.miniature(c,g,f.from,f,1-ease(f.mix));
       this.miniature(c,g,f.view,f,ease(f.mix));

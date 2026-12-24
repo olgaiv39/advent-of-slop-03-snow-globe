@@ -8,6 +8,7 @@ import { isLanguage,languages,words } from './locale.js';
 import type { Language,Word } from './locale.js';
 import { musicBox } from './music.js';
 import { makePostcard } from './postcard.js';
+import { roofWords } from './rooftops.js';
 import type { Card } from './postcard.js';
 
 const app=document.querySelector<HTMLElement>('#app')!;
@@ -33,6 +34,7 @@ app.innerHTML=`
     <p class="gesture-hint" data-t="hint"></p>
   </div>
   <button id="globe-hit" class="globe-hit" type="button" data-a="globe"></button>
+  <span id="roof-inscription" class="sr-only" lang="ru">${roofWords.join(' · ')}</span>
   <div class="viewpoints" id="viewpoints" role="group" data-a="viewpoints" hidden>
     ${tab('river','waterfront','view')}${tab('upper','upper','view')}
   </div>
@@ -134,6 +136,8 @@ function updateLabels(){
   byId('place-name').textContent=tr[wordFor(state.view)];
   byId('scene-note').textContent=tr[wordFor(state.view,true)];
   byId('viewpoints').hidden=state.view==='victory';
+  if(state.view==='victory')hit.setAttribute('aria-describedby','roof-inscription');
+  else hit.removeAttribute('aria-describedby');
   byId('load-message').hidden=!loading&&!failed;
   byId('load-text').textContent=failed?tr.readError:tr.loading;
   byId('retry').hidden=!failed;
