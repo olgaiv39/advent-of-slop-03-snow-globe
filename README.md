@@ -37,3 +37,7 @@ pnpm test
 ```
 
 With Playwright available, serve the built site and run `node tests/browser.cjs <site URL>`. Set `MINSK_CAPTURE=1` for screenshots and print-size export examples.
+
+## Docker
+
+Run `docker compose up --build` to serve the production build locally. See the [Docker guide](docs/docker.md) for the port, development and validation commands.
