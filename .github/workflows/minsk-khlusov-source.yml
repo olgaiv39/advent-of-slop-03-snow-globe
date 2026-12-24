@@ -1,7 +1,6 @@
 name: Check the Khlusov Bridge map geometry
 on:
-  push:
-    branches: [minsk-khlusov-review]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
