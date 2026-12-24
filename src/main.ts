@@ -93,7 +93,7 @@ const state:State=(()=>{
     angle:typeof saved.angle==='number'?clamp(saved.angle,-1,1):0,nyamiha:saved.nyamiha==='upper'?'upper':'river',
   };
 })();
-let display:View='victory',previousView:View|undefined;
+let display:View='victory',requestedView:View=state.view,previousView:View|undefined;
 let transition=1,selected=0,hidden=false,sound=false,ready=false,loading=false,failed=false;
 let frameTime=3,tilt=0,tiltSpeed=0,angle=state.angle,zoom=state.zoom,dirty=true;
 let w=1,h=1,dpr=1,g:Geometry={x:0,y:0,r:1},quality=2,slow=0;
@@ -213,7 +213,8 @@ function shake(force=1,direction=0){
   music.shake();dirty=true;
 }
 async function setView(view:View,initial=false){
-  if(ready&&view===state.view&&view===display)return;
+  if(ready&&!failed&&!initial&&view===state.view&&view===display)return;
+  requestedView=view;
   const token=++selected;
   if(initial||view!==display||!ready){loading=true;failed=false;updateLabels();}
   try{
@@ -332,7 +333,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-light]').forEach(b=>b.addEve
 click('shake',()=>shake());click('home',reset);click('reset',reset);click('zoom-out',()=>setZoom(state.zoom-.13));click('zoom-in',()=>setZoom(state.zoom+.13));
 click('hide',()=>uiHidden(true));click('restore',()=>uiHidden(false));
 click('postcard',openCard);click('close-card',()=>cardDialog.close());click('clean',()=>{void exportImage(true);});click('personal',()=>{void exportImage(false);});
-click('retry',()=>{void setView(state.view,true);});
+click('retry',()=>{void setView(requestedView,true);});
 click('sound',()=>{
   const next=!sound;
   void music.set(next).then(()=>{sound=next;updateLabels();}).catch(()=>announce(t().audioError));
