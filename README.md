@@ -1,32 +1,64 @@
-# My Advent of AI Slop entry
+# Minsk Under Glass
 
-A template for [Advent of AI Slop](https://advent-of-slop.quesma.com): one small web page a day, 1 to 24 December
-2026, built with any AI tool and published on your own GitHub Pages. One copy of this template per day.
+Two winter evenings. One city. An interactive Christmas snow globe for Day 3 of [Advent of AI Slop](https://advent-of-slop.quesma.com/day/3/).
 
-1. **Use this template** (the green button above) to make your own copy. Owner: you. Visibility: public. Name: the
-   one shown behind the day's door, such as `advent-of-slop-01-living-fishtank`.
-2. Switch on publishing, as below.
-3. Tell your coding agent what you want to build, and give it the instructions shown next to the day's idea.
+[Open the globe](https://olgaiv39.github.io/advent-of-slop-03-snow-globe/)
 
-## Publishing
+![Victory Square inside the finished snow globe](public/preview.png)
 
-Every push to `main` publishes the page at `https://<you>.github.io/<repository>/`. GitHub needs it switched on
-once per repository:
+## Controls
 
-- **Settings > Pages > Source: GitHub Actions**
-- or, with the GitHub CLI: `gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow`
+Tap the glass or use **Shake gently** to stir the snow. Drag horizontally to turn the miniature, and release a brisk drag to shake it. Scroll, pinch or use the zoom buttons to inspect the model. The keyboard supports Space, the horizontal arrow keys, plus, minus and Home on the globe. Use the interface toggle for an unobstructed view, and Escape to bring the controls back.
 
-If a "Publish" run failed before that, open it in the **Actions** tab and press **Re-run all jobs**.
+Choose Victory Square or Nyamiha, and Blue Hour, Evening or Midnight. Nyamiha has riverfront and Upper Town viewpoints. The brass winding key enables the original music box. The Postcard dialog exports a clean image or a personalised card at 2400 × 1800 pixels. Names and greetings stay in the browser.
 
-## More
+The interface supports English, Belarusian and Russian. Language choices persist locally and can be set with `?lang=en`, `?lang=be` or `?lang=ru`.
 
-Step by step, from no GitHub account at all: [how to start](https://advent-of-slop.quesma.com/start/).
+## Architectural references
 
-It is Vite and TypeScript with pnpm, and a workflow that publishes every push to `main`. What you build is yours
-to choose. Details for you and your agent: [AGENTS.md](AGENTS.md).
+- **Victory Square.** The compressed model looks along the Independence Avenue axis, with the tall granite column, the Order of Victory, the sculptural plinth and the Eternal Flame inside the traffic island. Curved residential blocks frame the avenue. [OpenStreetMap area](https://www.openstreetmap.org/#map=17/53.9087/27.5743) · [OSM-derived monument footprint](https://mapcarta.com/W346312697) · [Wikimedia monument gallery](https://commons.wikimedia.org/wiki/Category:Victory_Monument,_Minsk) · [Street-level avenue photograph](https://commons.wikimedia.org/wiki/File:Independence_Avenue_crossing_Victory_square_in_Minsk_-_2_-_2014_AD.jpg) · [Victory Square panorama](https://www.360cities.net/fr/image/panorama-minsk-victory-square1?pano_detail=true&portfolio_view=false)
+- **Nyamiha.** The modern view looks across the Svislach towards the Pobediteley Avenue corridor. Royal Plaza is south of the Galleria and DoubleTree complex. The low Sports Palace sits farther north. A second angle looks toward elevated Upper Town and its white, twin-towered Holy Spirit Cathedral. [OpenStreetMap river bend](https://www.openstreetmap.org/#map=16/53.9094/27.5489) · [OSM-derived Royal Plaza footprint](https://mapcarta.com/W25387307) · [Sports Palace footprint](https://mapcarta.com/W23571738) · [Royal Plaza façade project](https://kgcgroup.com/home/projects/royal-plaza/) · [Galleria and DoubleTree project](https://rencons.com/blog/portfolio/%D0%93%D0%B0%D0%BB%D0%B5%D1%80%D0%B8%D1%8F-%D0%BC%D0%B8%D0%BD%D1%81%D0%BA/) · [Svislach embankment photograph](https://commons.wikimedia.org/wiki/File:Svisloch_river_and_an_embankment_in_Minsk_-_1_-_2014_AD.JPG) · [Upper Town photograph](https://commons.wikimedia.org/wiki/File:Svislach_and_upper_town_in_Minsk.jpg) · [Cathedral photographs](https://commons.wikimedia.org/wiki/Category:Cathedral_of_Holy_Spirit_in_Minsk)
+
+## Artwork and implementation
+
+The original miniature plates, empty workshop and walnut stand were made with the built-in ImageGen tool and are served locally as WebP files in `public/art/`. Reference photographs informed the compositions. The runtime art is original. The hand-compressed vignettes are designed for a small ornament at a limited viewing angle.
+
+Canvas 2D composites the room, city plates, shaped glass highlights, traffic and reflections. Turning uses separate depth motion for the skyline and the foreground. The three lighting states grade the architecture and also control independent window, lamp, water and glass effects. The fluid-style snow model has spherical walls, a floor, damping, turbulence, and resting particles. Motion and canvas resolution adapt to the device and browser preferences. Audio uses browser-synthesised original notes and mechanical ticks.
+
+Implemented with OpenAI Codex (GPT-6) on Quesma’s Advent template. Model token totals were unavailable.
+
+
+<details>
+<summary>Original ImageGen prompts</summary>
+
+**victory** · `public/art/victory.webp`
+
+A premium handcrafted architectural winter scale model of VICTORY SQUARE in Minsk, Belarus, Victory Monument exact identity. Transparent isolated whole miniature PNG, vertical-ish square composition suitable to sit inside a globe, no glass, no sky, no pedestal, no text. Elevated modest three-quarter camera roughly from northeast looking southwest along Independence Avenue. The geographical impression of the still-recognizable oval with curve of matching 5-story warm pale yellow 1940s/1950s semicircular residential facades around the far side, classical pale pilasters and orderly grids of recessed tiny warmly illuminated apartment windows, hipped snow roofs. The dominant unmistakeable Victory Monument of Minsk in center on oval pedestrian island with octagonal red-brown granite terrace, tall narrow dark gray granite obelisk with near-parallel slightly tapering sides, simple progressively stepped high rectangular shaft, sculptural dark bas reliefs on granite plinth; 38 metres scale against 5-storey blocks, topping the shaft is the 3m Soviet Order of Victory badge facing toward camera, small red ruby five-point star outlined stepped pale silver spikes with blue circular center, not a floating five-point Christmas ornament. Small respectful plaza, small low chestnut evergreens and bare snowy trees and orderly pavements, gray snowy multi lane avenues curved around traffic island, plausible road paths along Independence Avenue receding through gap just behind monument. Subtle anisotropic ambient light is deep winter twilight cobalt blue and muted limestone gold. Crisp fine miniature material detail and exceptionally rich textured flakes on roofs. Snow-covered elliptical architectural model ground island, perimeter naturally tapered, wide disk in front with snowy curbs, anchored only in model ground. Occupy almost the full canvas with clean clear transparency around each roof and ground edges, no ground shadow outside. Work looks like a hand coloured, photographed fine museum scale model, realistic and atmospheric, neither excessive lens blur nor cartoon LEGO. No falling snow. No mist outside the cutout. Do not depict Independence Square, a cathedral, modern skyscrapers, Christmas decoration on the monument, inscriptions, any unrelated landmarks, flags, logos or text. No glass or wooden base in this asset.
+
+**river** · `public/art/river.webp`
+
+A premium handcrafted miniature diorama of NYAMIHA / SVISLACH RIVERFRONT in MINSK, BELARUS, transparent isolated whole miniature PNG, no glass room or wooden base, no sky, no text. A physically small scale model observed from a moderately elevated three-quarter viewpoint on the northeast side of Svislach towards the WSW bank. Geography left to right absolutely important: on left (south) is Royal Plaza at Pobediteley 7A, the tallest single curved cobalt glass office tower with cylindrical convex bow, vertical silver bands and a short thin central rooftop mast; near it moving right (northwest) the dark sculptural RECTANGULAR glass DoubleTree Hilton hotel, shorter and wider no mast, emerging directly above its broad lower patterned silvery and charcoal Galleria Minsk shopping centre podium, with warmly illuminated retail base; further to the right (north) a distinctly WIDE LOW squat Minsk Sports Palace flaring gray gently curved roof, pale solid sides and long glass-panel façade, no ornate theatre facade. All three are on the far same bank on the Pobediteley Avenue corridor. Pobediteley avenue with possible tiny curb lamps visible running behind and alongside riverbank. The visible Svislach is a generous dark cold silver-blue gently curving stretch of mostly liquid open water across front, with textured broken ice edges and subtle muted local reflections (leave space for interactive reflections later), thin snow-covered embankment, fine lamps, frosty deciduous trees along shore. Modern architecture matches actual building shapes, crisp planar facades, deep perspective but restrained miniaturisation, luxurious museum miniature texture. Original exceptional high quality studio photography of the tiny detailed scene, realism, quiet blue hour with warm lit windows. Buildings sit on an elliptical snowy model terrain slice rooted together, water reaching to curved front edge. No floating buildings, no depiction of cathedral in this viewing direction, no river behind the property, no arched bridges blocking the buildings, no Christmas decoration, labels, rooftop text, fake signage or watermarks, no airborne snow. No shadow or background outside island and buildings, actual transparent alpha.
+
+**upper** · `public/art/upper.webp`
+
+A premium hand-crafted architectural scale model vignette of UPPER TOWN in MINSK BELARUS seen from the north side across the bend of the Svislach river looking south toward elevated Upper Town. True transparent isolated entire miniature PNG, no glass, background, pedestal, text or falling snow. Authentic HOLY SPIRIT CATHEDRAL on the real hillside, a small refined white Baroque 17th-century church with twin white layered square bell towers, small dark green cupolas and tiny gold crosses, white triangular central gable and central arched window, muted green double-pitched roof, wing of former Bernardine monastery complex with white plaster and snow roof to the left when viewed from the lower river, modest adjoining Upper Town historic buildings stepping down the slopes. This is Minsk's white twin-towered cathedral and NOT Saint Sophia in Polotsk. Svislach river occupies lower foreground, silver-blue dark water with muted reflections and sparse shore ice, snowy embankment walkway, mature bare winter trees on the slope, small lanterns, distant restrained warm amber-lit windows and stone architecture harmonized with deep cobalt dusk. Geographic compression in a single elliptical shallow snow-covered terrain slice, believable elevation, authentic architecture, elevated three-quarter tilt for museum collectible. All scene piece isolated with alpha outside exact roof edges and model perimeter, no city backdrop floating. Christmas mood through winter only, no decorative elements on church, no modern high rises in this view, no labels. Extremely fine handcrafted photoreal miniature textures and quiet beauty, crisp details.
+
+**base** · `public/art/base.webp`
+
+Single separate isolated empty pedestal for a museum-quality premium collectible Christmas snow globe. Transparent PNG actual alpha. Only a low wide hand-turned dark walnut round wooden base viewed from a mostly frontal level view, camera about 12 degrees above, broad centered oval top with a dark inner collar and elegantly rounded step profile. Base fills landscape width, aspect about 3.8:1 width to height, carved turning grooves, beautifully visible detailed long natural walnut wood grain, understated antique brass inlaid thin horizontal bands near top and bottom, a few very subtle engraved fir sprigs at front sides, genuinely dark warm walnut with softly amber rim-lit right edge and neutral cool dim light from upper left. One small blank curved antique brushed brass oval rectangular plaque at center front occupying one fifth of total width, clear space there for me to add MINSK text with code, absolutely no letters or markings on it. Artisanal finish, slight wear, expensive furniture object, studio product photography. No sphere, no glass, no brown surrounding backdrop, no table, no other products and no text. Very wide landscape, single perfectly centered horizontally symmetrical object and clean true alpha around exterior.
+
+**room** · `public/art/room.webp`
+
+Wide 3:2 intimate Christmas product-photography studio empty setting. From eye level looking toward a dark warm European artisan workshop, an empty matte dark-walnut table surface across the very bottom quarter, foreground slightly sharp, rich subtle natural wood grain and a soft dim pool of warm reflected light on it. The entire middle must be empty so a single separate globe and title can be composited there. At far right edge and just right of center only, very out-of-focus strands of warm dim amber Christmas bokeh, antique fairy lights in a real soft deep evergreen Christmas tree almost entirely lost to shadow; just a hint of evergreen branch near bottom-right corner. Left 45% entirely deep dark umber-black shadow, subtle real room depth with no furniture contours, matte. Top also subdued. Amber and roasted chestnut, a hint of olive shadow, rich 35mm film quality, restraint, dark luminous evening product photography, soft transitions and real lens falloff, NOT a flat illustration or huge glowing bokeh. No physical globe, sphere, text, tableware, candles, objects or people. No snow. No modern screens, no illustration of landscape. The scene will serve as the backdrop to one original physical-looking glass snow globe on the empty table. Keep bright bokeh from the center and no obvious props.
+
+</details>
+
+## Build and verification
 
 ```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
+pnpm install --frozen-lockfile
 pnpm build
+pnpm test
 ```
+
+With Playwright available, serve the built site and run `node tests/browser.cjs <site URL>`. Set `MINSK_CAPTURE=1` for screenshots and print-size export examples.

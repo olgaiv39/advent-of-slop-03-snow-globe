@@ -1,16 +1,18 @@
+import { pageLanguage, words } from './locale.js';
+
 const site = 'https://advent-of-slop.quesma.com';
 
 const css = `
   nav {
-    position: fixed;
+    position: absolute;
     top: 0;
     right: 0;
     z-index: 2147483647;
     display: flex;
     max-width: 100vw;
     white-space: nowrap;
-    background: #0f3b2d;
-    font: 700 0.8125rem/1.2 system-ui, sans-serif;
+    background: #211710;
+    font: 650 0.68rem/1.2 system-ui, sans-serif;
   }
   a,
   button {
@@ -28,21 +30,21 @@ const css = `
     font-weight: 400;
   }
   .day {
-    background: #b8232f;
+    background: #674137;
   }
   /* Always one row: where the window is too narrow for it, the name is cut short. */
   .name {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
-    color: #e2ab2f;
+    color: #dec197;
     text-overflow: ellipsis;
   }
   button {
     border: 0;
     padding: 0.35rem 0.6rem;
     background: none;
-    color: #e2ab2f;
+    color: #dec197;
     font: inherit;
     text-align: left;
     cursor: pointer;
@@ -51,7 +53,7 @@ const css = `
     text-decoration: underline;
   }
   .share {
-    background: #e2ab2f;
+    background: #bd9a69;
     color: #1c1a17;
   }
   .menu {
@@ -60,7 +62,7 @@ const css = `
     right: 0;
     display: flex;
     flex-direction: column;
-    background: #0f3b2d;
+    background: #211710;
   }
   .menu[hidden] {
     display: none;
@@ -144,21 +146,28 @@ const share = (host: HTMLElement): [HTMLButtonElement, HTMLElement] => {
   const copy = button('Copy link');
   menu.append(...links.map(({ anchor }) => anchor), copy);
 
-  const address = (): string => location.origin + location.pathname;
+  const address = (): string => {
+    const url=new URL(location.origin+location.pathname);
+    url.searchParams.set('lang',pageLanguage());return url.href;
+  };
+  const translate=()=>words[pageLanguage()];
+  const relabel=()=>{opener.textContent=translate().share;copy.textContent=translate().copy;};
+  document.addEventListener('advent-language',relabel);
+  relabel();
   let shown = false;
   const open = (next: boolean): void => {
     shown = next;
     menu.hidden = !shown;
     opener.setAttribute('aria-expanded', String(shown));
-    copy.textContent = 'Copy link';
+    copy.textContent = translate().copy;
     // The page may have set its title since it loaded.
-    if (shown) for (const { anchor, href } of links) anchor.href = href(address(), document.title);
+    if (shown) for (const { anchor, href } of links) anchor.href = href(address(), `${translate().title} · ${translate().shareDescription}`);
   };
 
   opener.addEventListener('click', () => open(!shown));
   copy.addEventListener('click', async () => {
-    await navigator.clipboard.writeText(address());
-    copy.textContent = 'Link copied';
+    try{await navigator.clipboard.writeText(address());copy.textContent=translate().copied;}
+    catch{copy.textContent=translate().copyError;}
   });
   document.addEventListener('click', (event) => {
     if (!event.composedPath().includes(host)) open(false);
@@ -191,11 +200,14 @@ class AdventBadge extends HTMLElement {
     style.textContent = css;
     const label = document.createElement('nav');
     const door = link('day', `${site}/day/${day}/`, String(day));
-    door.setAttribute('aria-label', `Day ${day}`);
+    const nameLink=link('name', `${site}/day/${day}/`, name);
+    const translate=()=>{const t=words[pageLanguage()];door.setAttribute('aria-label', `${t.day} ${day}`);nameLink.textContent=t.badge;};
+    document.addEventListener('advent-language',translate);
+    translate();
     label.append(
       link('site', `${site}/`, 'Advent of AI Slop'),
       door,
-      link('name', `${site}/day/${day}/`, name),
+      nameLink,
       ...share(this),
     );
     this.attachShadow({ mode: 'open' }).append(style, label);
