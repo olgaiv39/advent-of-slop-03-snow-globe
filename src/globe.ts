@@ -253,18 +253,17 @@ function flakes(c:CanvasRenderingContext2D,g:Geometry,snow:Snowfield,front:boole
 
 function ledge(c:CanvasRenderingContext2D,g:Geometry,view:View){
   const {x,y,r}=g,level=y+r*(miniatures[view].base-.020);
-  // A shaped mounting foot under the snowy disc. The lower flanks remain glass.
-  const fill=c.createLinearGradient(0,level,0,y+r*.92);
-  fill.addColorStop(0,'#504e48a8');fill.addColorStop(.26,'#39332cdb');fill.addColorStop(1,'#241c16ed');
-  c.fillStyle=fill;
-  c.beginPath();c.moveTo(x-r*.50,level-r*.053);
-  c.quadraticCurveTo(x,y+r*.824,x+r*.50,level-r*.053);
-  c.bezierCurveTo(x+r*.42,level+r*.063,x+r*.31,y+r*.879,x+r*.27,y+r*.913);
-  c.quadraticCurveTo(x,y+r*.944,x-r*.27,y+r*.913);
-  c.bezierCurveTo(x-r*.31,y+r*.879,x-r*.42,level+r*.063,x-r*.50,level-r*.053);
-  c.fill();
-  c.strokeStyle='#c2a78055';c.lineWidth=r*.004;
-  c.beginPath();c.ellipse(x,y+r*.897,r*.27,r*.022,0,0,Math.PI);c.stroke();
+  // A soft contact shadow ties the snow disc to the collar while the flanks stay clear.
+  c.save();
+  c.translate(x,level+r*.037);c.scale(1,.23);
+  c.fillStyle=radial(c,0,0,r*.58,[[0,'#1b1716d4'],[.47,'#28201d94'],[.75,'#26202140'],[1,'#26202100']]);
+  c.fillRect(-r*.58,-r*.58,r*1.16,r*1.16);
+  c.restore();
+
+  const collar=y+r*.889;
+  c.save();c.translate(x,collar);c.scale(1,.12);
+  c.fillStyle=radial(c,0,0,r*.48,[[0,'#534334a2'],[.66,'#3b2e2582'],[1,'#33282100']]);
+  c.fillRect(-r*.48,-r*.48,r*.96,r*.96);c.restore();
 }
 function seat(c:CanvasRenderingContext2D,g:Geometry,front:boolean){
   const {x,y,r}=g,cy=y+r*.900,wide=r*.551,tall=r*.111;
