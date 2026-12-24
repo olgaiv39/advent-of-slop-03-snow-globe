@@ -1,61 +1,26 @@
-# My Advent of AI Slop entry
+# Minsk Under Glass
 
-One small web page, made for one day of [Advent of AI Slop](https://advent-of-slop.quesma.com) (1 to 24 December
-2026). The task of each day is behind its door there. One repository per day, named
-`advent-of-slop-<day>-<title>`, for example `advent-of-slop-01-living-fishtank`.
+An interactive Christmas snow globe with two miniature views of Minsk, built for Day 3, “Snow Globe,” of [Advent of AI Slop](https://advent-of-slop.quesma.com/day/3/).
 
-## What is here
+- `src/main.ts` owns the interface, localisation, and postcard export. The Canvas scene lives in `src/globe.ts`. Preserve the original miniature plates in `public/art/` and their independent scene layers.
+- Keep the title, description, and Open Graph tags in `index.html`, along with `<advent-badge day="3" name="Snow Globe"></advent-badge>` and the script that loads `src/badge.ts`.
+- Preserve the badge’s links to the Advent calendar and day, plus its share and copy-link actions.
+- Use a 1200 × 630 screenshot of the finished application for `public/preview.png`. Record artwork, audio and reference provenance, plus model, agent and available token information in `README.md`.
+- Load production files through relative paths. The site runs entirely in the browser under the repository path, with no server, external font dependency, or API keys.
 
-- `index.html` and `src/main.ts`: the page.
-- `src/badge.ts`: the label in the top right corner, "Advent of AI Slop", the number of the day and its title, which
-  link to the calendar and to the day, and "Share", which offers this page to X, LinkedIn, Bluesky and Facebook,
-  or copies its link.
-- `public/preview.png`: the picture shown when the link is shared.
-- `.github/workflows/pages.yml`: publishes the page on GitHub Pages after every push to `main`.
-
-## Building it
-
-What the page does and how it looks is free: any library, any framework, any style. Add packages with pnpm.
-
-Keep these in `index.html`:
-
-- `<title>`, the description and the `og:` tags, rewritten for what was built.
-- `<advent-badge day="N" name="...">` with the day this is for and the title of that day, and the script that loads
-  `src/badge.ts`.
-
-Replace `public/preview.png` with a 1200 by 630 screenshot of the finished page.
-
-The page is served from `https://<login>.github.io/<repository>/`, so:
-
-- Links and file paths are relative (`./`), never starting with `/`.
-- There is no server. Everything runs in the browser, and anything in the page, API keys included, is public.
-
-## README
-
-Update `README.md` for what was built, briefly:
-
-- Sources: external data, pictures, sounds or similar that the page uses, each with a link.
-- One section on how it was made: the model, the agent, and the tokens used.
-
-## Commands
+## Build and check
 
 ```sh
-pnpm install
-pnpm dev      # http://localhost:5173/
-pnpm build    # typecheck and build to dist/; must pass before a push
+pnpm install --frozen-lockfile
+pnpm dev
+pnpm build
+pnpm test
 ```
 
-## Publishing
+The build typechecks and writes to `dist/`. Run it before pushing. Use Chromium and `tests/browser.cjs` to check the scenes, mobile layouts and postcard downloads.
 
-Push to `main`. A minute later the page is at `https://<login>.github.io/<repository>/`.
+## Publish
 
-Once per repository, GitHub Pages has to take its site from GitHub Actions (Settings > Pages > Source), or:
+[GitHub Pages](https://olgaiv39.github.io/advent-of-slop-03-snow-globe/) uses GitHub Actions. Keep `.github/workflows/pages.yml`, which publishes pushes to `main`. On a new copy of the repository, select GitHub Actions under Settings → Pages before publishing. If a publish failed before Pages was enabled, rerun the failed job.
 
-```sh
-gh api -X POST "repos/{owner}/{repo}/pages" -f build_type=workflow
-```
-
-A push made before that fails in the "Publish" workflow: run it again (`gh run rerun --failed`).
-
-To be listed on the calendar, the repository is public and belongs to the person's own account, not an
-organization. They submit the address of the page and of the repository on the day's page.
+The calendar accepts public repositories owned by participants. The project owner submits the live page and repository on the Advent day page.

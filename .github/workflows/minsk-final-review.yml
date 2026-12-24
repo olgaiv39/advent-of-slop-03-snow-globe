@@ -1,0 +1,104 @@
+name: Review the Minsk miniature refinements
+on:
+  push:
+    branches: [minsk-rooftop-review]
+permissions:
+  contents: write
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SITE: https://olgaiv39.github.io/advent-of-slop-03-snow-globe/
+      VITE_SITE_URL: https://olgaiv39.github.io/advent-of-slop-03-snow-globe
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -q Pillow==11.3.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - name: Exercise the built globe and capture screenshots
+        run: |
+          npm install --prefix "$RUNNER_TEMP/minsk-browser" --no-save playwright@1.58.2
+          export MINSK_PLAYWRIGHT="$RUNNER_TEMP/minsk-browser/node_modules/playwright"
+          if command -v google-chrome > /dev/null; then
+            export MINSK_CHROMIUM="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/minsk-browser/node_modules/.bin/playwright" install chromium
+          fi
+          rm -rf qa-output
+          mkdir -p "$RUNNER_TEMP/minsk-www/advent-of-slop-03-snow-globe"
+          cp -a dist/. "$RUNNER_TEMP/minsk-www/advent-of-slop-03-snow-globe/"
+          python -m http.server 4173 --bind 127.0.0.1 --directory "$RUNNER_TEMP/minsk-www" > "$RUNNER_TEMP/minsk-server.log" 2>&1 &
+          trap 'kill $!' EXIT
+          curl --retry 5 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:4173/advent-of-slop-03-snow-globe/ -o /dev/null
+          MINSK_CAPTURE=1 MINSK_BEFORE=1 node tests/refinement-browser.cjs "$SITE"
+          MINSK_CAPTURE=1 node tests/browser.cjs
+          MINSK_CAPTURE=1 node tests/refinement-browser.cjs
+      - name: Preserve verification images
+        if: always()
+        run: |
+          if ! compgen -G "qa-output/*.jpg" > /dev/null; then exit 0; fi
+          python - <<'PY'
+          from PIL import Image, ImageOps, ImageDraw
+          from pathlib import Path
+          root=Path('qa-output')
+          for scene in ['victory','nyamiha','upper']:
+              path=root/f'after-{scene}.jpg'
+              if path.exists():
+                  pic=Image.open(path).convert('RGB')
+                  pic.thumbnail((960,600))
+                  pic.save(root/f'readme-{scene}.jpg',quality=84,optimize=True)
+          pairs=['victory','rooftops','nyamiha','upper','mobile']
+          pairs=[name for name in pairs if (root/f'after-{name}.jpg').exists()]
+          if pairs:
+              board=Image.new('RGB',(1400,len(pairs)*453),'#211813')
+              labels=ImageDraw.Draw(board)
+              for i,name in enumerate(pairs):
+                  for col,side in enumerate(['before','after']):
+                      pic=ImageOps.contain(Image.open(root/f'{side}-{name}.jpg').convert('RGB'),(686,420))
+                      board.paste(pic,(col*700+(700-pic.width)//2,i*453+9))
+                      labels.text((col*700+15,i*453+434),f'{side.title()} – {name}',fill='#efdbc3')
+              board.save(root/'comparison-sheet.jpg',quality=88,optimize=True)
+          postcard=root/'personalised-postcard.png'
+          if postcard.exists():
+              pic=Image.open(postcard).convert('RGB')
+              assert pic.size==(2400,1800)
+              pic.thumbnail((1200,900))
+              pic.save(root/'08-postcard-example.jpg',quality=92,optimize=True)
+          preview=root/'preview.png'
+          if preview.exists():
+              pic=Image.open(preview).convert('RGB')
+              assert pic.size==(1200,630)
+              pic.save(preview,optimize=True)
+          frames=sorted(root.glob('0*.jpg'))
+          sheet=Image.new('RGB',(960,320*((len(frames)+1)//2)), '#241b16')
+          text=ImageDraw.Draw(sheet)
+          for n,path in enumerate(frames):
+              x,y=n%2*480,n//2*320
+              pic=ImageOps.contain(Image.open(path).convert('RGB'),(470,291))
+              sheet.paste(pic,(x+(480-pic.width)//2,y+5))
+              text.text((x+14,y+300),path.stem,fill='#efdbc3')
+          sheet.save(root/'contact.jpg',quality=84,optimize=True)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add qa-output/*.jpg
+          if test -f qa-output/preview.png; then git add qa-output/preview.png; fi
+          git diff --cached --quiet && exit 0
+          git commit -m 'Capture Minsk Under Glass in Chromium'
+          git push origin HEAD:minsk-rooftop-review
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        if: always()
+        with:
+          name: Minsk Under Glass — screenshots and print-size postcards
+          path: qa-output/*
+          retention-days: 30
