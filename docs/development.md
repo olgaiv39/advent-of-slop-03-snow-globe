@@ -9,7 +9,7 @@ Use Node from `.nvmrc` and pnpm from `package.json` (pnpm@11.5.2). Install depen
 - `pnpm run test`
 
 CI validates the compiled HTML, repository-relative entry assets, Advent badge and social preview. Browser checks use Playwright 1.58.2 and the hosted Ubuntu Chrome build (the runner version is logged) at the GitHub Pages repository subpath. Browser checks cover 1440 × 900 and 390 × 844.
-- `MINSK_CAPTURE=1 node tests/upper-town-browser.cjs "$url"`
+- `MINSK_CAPTURE=1 MINSK_CHROMIUM="$CHROME_BIN" node tests/upper-town-browser.cjs "$url"`
 
 To run the smoke test locally, install `playwright@1.58.2` with npm in a temporary directory, run its `playwright install chromium`, and set `NODE_PATH` to that directory’s `node_modules`. Build the site, copy `dist` into a directory named `advent-of-slop-03-snow-globe` under the HTTP server root, and run `node scripts/ci-browser.cjs http://127.0.0.1:4173/advent-of-slop-03-snow-globe/`. Set `VITE_SITE_URL` to the canonical Pages URL when building for release.
 
