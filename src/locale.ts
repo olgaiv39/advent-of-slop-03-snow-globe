@@ -1,0 +1,65 @@
+export type Language='en'|'be'|'ru';
+export const languages=['en','be','ru'] as const;
+const en={
+  title:'Minsk Under Glass', titleTop:'Minsk', titleBottom:'Under Glass',
+  subtitle:'Two winter evenings. One city.', shareDescription:'Two winter evenings in a Minsk snow globe.',
+  minsk:'Minsk', belarus:'Belarus', victory:'Victory Square', river:'Nyamiha', waterfront:'Riverfront', upper:'Upper Town',
+  victoryNote:'Independence Avenue', riverNote:'Svislach embankment', upperNote:'Holy Spirit Cathedral',
+  shake:'Shake gently', hint:'Drag to turn · Scroll or pinch to zoom', globe:'Snow globe. Press Space to shake, arrow keys to turn, plus or minus to zoom.',
+  globeScene:'An illuminated miniature of', locations:'Locations', viewpoints:'Nyamiha views', language:'Language',
+  lighting:'Lighting', blue:'Blue Hour', evening:'Evening', midnight:'Midnight',
+  view:'Globe controls', zoomIn:'Zoom in', zoomOut:'Zoom out', reset:'Reset view', hide:'Hide interface', show:'Show interface',
+  soundOn:'Wind the music box', soundOff:'Mute music box', audioError:'Sound is unavailable in this browser.',
+  postcard:'Postcard', postcardTitle:'Make a postcard', cardCaption:'A winter evening in Minsk',
+  cardPlace:'Location', cardLight:'Lighting', greeting:'Greeting', recipient:'Recipient', signature:'Signature', type:'Typography',
+  serif:'Classic serif', italic:'Italic serif', plain:'Quiet sans serif',
+  clean:'Download clean image', personal:'Download postcard', close:'Close', loading:'Preparing the miniature…',
+  readError:'The miniature could not be loaded. Try again.', retry:'Retry', downloaded:'Image downloaded.', exportError:'The image could not be exported.',
+  share:'Share', copy:'Copy link', copied:'Link copied', copyError:'Could not copy link', day:'Day', badge:'Snow Globe',
+  sample:'Season’s greetings', sampleTo:'Dear friends', sampleFrom:'With love',
+};
+type Strings=typeof en;
+export const words:Record<Language,Strings>={
+  en,
+  be:{
+    title:'Мінск пад шклом',titleTop:'Мінск',titleBottom:'пад шклом',
+    subtitle:'Два зімовыя вечары. Адзін горад.',shareDescription:'Два зімовыя вечары ў мінскім снежным шары.',
+    minsk:'Мінск',belarus:'Беларусь',victory:'Плошча Перамогі',river:'Няміга',waterfront:'Набярэжная',upper:'Верхні горад',
+    victoryNote:'Праспект Незалежнасці',riverNote:'Набярэжная Свіслачы',upperNote:'Свята-Духаўскі кафедральны сабор',
+    shake:'Лёгенька страсяніце',hint:'Цягніце, каб павярнуць · Пракруціце або развядзіце пальцы, каб наблізіць',
+    globe:'Снежны шар. Прабел страсае шар, стрэлкі паварочваюць яго, плюс і мінус змяняюць маштаб.',
+    globeScene:'Асветленая мініяцюра',locations:'Мясціны',viewpoints:'Віды Нямігі',language:'Мова',
+    lighting:'Асвятленне',blue:'Сінія прыцемкі',evening:'Вечар',midnight:'Поўнач',
+    view:'Кіраванне шарам',zoomIn:'Наблізіць',zoomOut:'Аддаліць',reset:'Вярнуць пачатковы від',hide:'Схаваць інтэрфейс',show:'Паказаць інтэрфейс',
+    soundOn:'Завесці музычную шкатулку',soundOff:'Выключыць музыку',audioError:'У гэтым браўзеры гук недаступны.',
+    postcard:'Паштоўка',postcardTitle:'Стварыць паштоўку',cardCaption:'Зімовы вечар у Мінску',
+    cardPlace:'Мясціна',cardLight:'Асвятленне',greeting:'Віншаванне',recipient:'Каму',signature:'Подпіс',type:'Шрыфт',
+    serif:'Класічны з засечкамі',italic:'Курсіў з засечкамі',plain:'Лаканічны без засечак',
+    clean:'Спампаваць выяву шара',personal:'Спампаваць паштоўку',close:'Закрыць',loading:'Рыхтуем мініяцюру…',
+    readError:'Не ўдалося загрузіць мініяцюру. Паспрабуйце яшчэ раз.',retry:'Паўтарыць',downloaded:'Выява спампавана.',exportError:'Не ўдалося захаваць выяву.',
+    share:'Падзяліцца',copy:'Скапіяваць спасылку',copied:'Спасылка скапіявана',copyError:'Не ўдалося скапіяваць спасылку',day:'Дзень',badge:'Снежны шар',
+    sample:'Са святамі!',sampleTo:'Дарагія сябры',sampleFrom:'З любоўю',
+  },
+  ru:{
+    title:'Минск под стеклом',titleTop:'Минск',titleBottom:'под стеклом',
+    subtitle:'Два зимних вечера. Один город.',shareDescription:'Два зимних вечера в минском снежном шаре.',
+    minsk:'Минск',belarus:'Беларусь',victory:'Площадь Победы',river:'Немига',waterfront:'Набережная',upper:'Верхний город',
+    victoryNote:'Проспект Независимости',riverNote:'Набережная Свислочи',upperNote:'Свято-Духов кафедральный собор',
+    shake:'Слегка встряхните',hint:'Потяните, чтобы повернуть · Прокрутите или разведите пальцы, чтобы приблизить',
+    globe:'Снежный шар. Пробел встряхивает шар, стрелки поворачивают его, плюс и минус меняют масштаб.',
+    globeScene:'Освещённая миниатюра',locations:'Места',viewpoints:'Виды Немиги',language:'Язык',
+    lighting:'Освещение',blue:'Синий час',evening:'Вечер',midnight:'Полночь',
+    view:'Управление шаром',zoomIn:'Приблизить',zoomOut:'Отдалить',reset:'Вернуть исходный вид',hide:'Скрыть интерфейс',show:'Показать интерфейс',
+    soundOn:'Завести музыкальную шкатулку',soundOff:'Выключить музыку',audioError:'В этом браузере звук недоступен.',
+    postcard:'Открытка',postcardTitle:'Создать открытку',cardCaption:'Зимний вечер в Минске',
+    cardPlace:'Место',cardLight:'Освещение',greeting:'Поздравление',recipient:'Кому',signature:'Подпись',type:'Шрифт',
+    serif:'Классический с засечками',italic:'Курсив с засечками',plain:'Лаконичный без засечек',
+    clean:'Скачать изображение шара',personal:'Скачать открытку',close:'Закрыть',loading:'Готовим миниатюру…',
+    readError:'Не удалось загрузить миниатюру. Попробуйте ещё раз.',retry:'Повторить',downloaded:'Изображение скачано.',exportError:'Не удалось сохранить изображение.',
+    share:'Поделиться',copy:'Скопировать ссылку',copied:'Ссылка скопирована',copyError:'Не удалось скопировать ссылку',day:'День',badge:'Снежный шар',
+    sample:'С праздниками!',sampleTo:'Дорогие друзья',sampleFrom:'С любовью',
+  },
+};
+export type Word=keyof Strings;
+export const isLanguage=(value:unknown):value is Language=>languages.some(lang=>lang===value);
+export const pageLanguage=():Language=>isLanguage(document.documentElement.lang)?document.documentElement.lang:'en';
