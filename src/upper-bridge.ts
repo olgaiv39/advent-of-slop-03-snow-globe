@@ -30,12 +30,13 @@ function line(c:CanvasRenderingContext2D,colour:string,width:number,points:reado
 const edge=(side:number,dy=0):Point[]=>Array.from({length:13},(_,i)=>{
   const [u,v]=deck(i/12,side);return [u,v+dy];
 });
+const archDepth=(t:number)=>lerp(.057,.024,t)-.029*Math.sin(Math.PI*t)**.86;
 const arch=():Point[]=>Array.from({length:19},(_,i)=>{
-  const t=i/18,[u,v]=deck(t,0);
-  return [u,v+.061-.051*Math.sin(Math.PI*t)**.86];
+  const t=i/18,[u,v]=deck(t,1);
+  return [u,v+archDepth(t)];
 });
-const nearFascia=[...edge(0),...arch().reverse()];
-const outline=[...nearFascia.slice(13).reverse(),...edge(1).reverse()];
+const fascia=[...edge(1),...arch().reverse()];
+const outline=[...edge(0),...arch().reverse()];
 
 export function paintUpperBridge(c:CanvasRenderingContext2D,w:number,h:number,lighting:Lighting){
   // Use one physical unit per pixel of source width. This keeps fine metalwork crisp.
@@ -46,25 +47,25 @@ export function paintUpperBridge(c:CanvasRenderingContext2D,w:number,h:number,li
   const stroke=(colour:string,width:number,points:readonly Point[])=>line(c,colour,width,fit(points));
 
   // Short cropped approaches join the planted embankments at the ends of the model.
-  fill('#797a7b',[[.806,.690],[.853,.643],[.934,.636],[.892,.685]]);
-  fill('#b4b2ad',[[.800,.695],[.847,.648],[.852,.643],[.812,.699]]);
-  stroke('#e2e1de',.0016,[[.800,.691],[.828,.667],[.851,.646]]);
-  const landing=c.createLinearGradient(0,.900*k,0,.950*k);
-  landing.addColorStop(0,'#5d6167');landing.addColorStop(.58,'#79818b');landing.addColorStop(1,'#bfc4cc');
-  fill(landing,[[.585,.909],[.718,.900],[.709,.939],[.632,.954],[.582,.951],[.549,.949]]);
-  stroke('#e1e2e4',.0023,[[.548,.947],[.573,.923],[.590,.909]]);
-  stroke('#c9cbd0',.0015,[[.705,.937],[.716,.908]]);
+  const approach=c.createLinearGradient(.849,.685*k,.893,.635*k);
+  approach.addColorStop(0,'#706e6e');approach.addColorStop(.65,'#827e78b0');approach.addColorStop(1,'#8b848600');
+  fill(approach,[city[0],[.831,.664],[.872,.631],[.945,.632],[.918,.653],city[1]]);
+  stroke('#dedbd9bb',.0014,[[.798,.694],[.824,.674],[.850,.653]]);
+  const landing=c.createLinearGradient(0,.912*k,0,.954*k);
+  landing.addColorStop(0,'#555963');landing.addColorStop(.58,'#77777cba');landing.addColorStop(1,'#bfc4cc00');
+  fill(landing,[trinity[0],trinity[1],[.708,.930],[.676,.942],[.618,.951],[.553,.955],[.569,.933]]);
+  stroke('#e1e2e4bf',.0021,[[.558,.951],[.573,.933],[.590,.914]]);
 
   // The actual 1967 bridge has a shallow concrete arch under a broad road deck.
   const concrete=c.createLinearGradient(.62,.95*k,.86,.69*k);
   concrete.addColorStop(0,'#696967');concrete.addColorStop(.28,'#96938e');
   concrete.addColorStop(.57,'#9b9996');concrete.addColorStop(1,'#777272');
-  fill(concrete,nearFascia);
-  stroke('#454747',.0025,arch());
-  stroke('#bec2c5',.0022,edge(0,.006));
+  fill(concrete,fascia);
+  stroke('#454747',.0021,arch());
+  stroke('#bec2c5',.0015,edge(1,.005));
   for(let i=0;i<88;i++){
-    const t=grit(i+16), [u,v]=deck(t,0);
-    const depth=.061-.051*Math.sin(Math.PI*t)**.86;
+    const t=grit(i+16), [u,v]=deck(t,1);
+    const depth=archDepth(t);
     const inset=grit(i+113)*depth*.78;
     stroke(i%4===0?'#d4d1c32d':'#3e424b27',.00045,[[u,v+.004+inset],[u+.0011,v+.002+inset]]);
   }
@@ -85,8 +86,8 @@ export function paintUpperBridge(c:CanvasRenderingContext2D,w:number,h:number,li
   stroke('#d2cfc0aa',.0008,edge(.493));stroke('#c5c3b9a2',.0008,edge(.507));
 
   // Scattered packed snow and sand soften the edges against the photographed miniature.
-  for(let i=0;i<430;i++){
-    const t=grit(i+302),snow=i%5!==0,side=i%2;
+  for(let i=0;i<540;i++){
+    const t=grit(i+302),snow=i%9<5,side=i%2;
     const offset=snow?grit(i+800)*.11:grit(i+800);
     const [u,v]=deck(t,side?1-offset:offset);
     c.fillStyle=snow?(i%3===0?'#eef0f195':'#cbd2d454'):'#a49d9236';
@@ -131,8 +132,8 @@ export function paintBridgeReflections(c:CanvasRenderingContext2D,project:Projec
   c.globalCompositeOperation='multiply';
   c.fillStyle='#24344c';
   for(let i=0;i<19;i++){
-    const t=.14+i*.036,[u,v]=deck(t,0);
-    const [x,y]=project(u-.014,v+.057);
+    const t=.14+i*.036,[u,v]=deck(t,1);
+    const [x,y]=project(u+.014,v+archDepth(t)+.019);
     c.globalAlpha=.13*Math.sin(Math.PI*t);
     c.beginPath();c.ellipse(x,y,width*.018,height*.011,-.18,0,Math.PI*2);c.fill();
   }
