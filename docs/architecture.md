@@ -9,6 +9,8 @@
 
 - **Khlusov Bridge.** The Upper Town miniature follows the modern reinforced-concrete arch across the Svislach towards Trinity Suburb, west of the cathedral. Its six lanes and two sidewalks follow the mapped road geometry. The bridge and its reflections are drawn in the same scene used for postcard exports. [Western carriageway](https://www.openstreetmap.org/way/38573774) · [Eastern carriageway](https://www.openstreetmap.org/way/25379425) · [View from the embankment](https://ruinsandmore.com/photos/bridges) · [Bridge on Bahdanoviča Street photograph](https://commons.wikimedia.org/wiki/File:Bridge_%E2%80%94_Bahdanovi%C4%8Da_street_(Minsk).jpg) · [Local architectural history](https://citydog.io/post/masty-mienska/)
 
+Use the **Check the Khlusov Bridge map geometry** workflow for an optional live OpenStreetMap tag and coordinate check. Its output is a source review and has no effect on the published scene or normal CI.
+
 ## Artwork and implementation
 
 The original miniature plates, empty workshop and walnut stand were made with the built-in ImageGen tool and are served locally as WebP files in `public/art/`. Reference photographs informed the compositions. The runtime art is original. The hand-compressed vignettes are designed for a small ornament at a limited viewing angle.
