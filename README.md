@@ -41,3 +41,8 @@ With Playwright available, serve the built site and run `node tests/browser.cjs 
 ## Docker
 
 Run `docker compose up --build` to serve the production build locally. See the [Docker guide](docs/docker.md) for the port, development and validation commands.
+
+The scene keeps its room, glass interior, miniature, front snow and reflection order.
+Geometry and glass drawing are separate from asset ownership. An asset decode is shared
+by view changes and postcard exports and can be retried after rejection. A postcard
+captures snow positions when the export starts, including when a plate is still loading.
