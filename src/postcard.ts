@@ -22,6 +22,7 @@ function wrap(c:CanvasRenderingContext2D,incoming:string,limit:number):string[]{
   return lines;
 }
 export async function makePostcard(workshop:Workshop,snow:Snowfield,card:Card,clean:boolean,time:number,angle:number,zoom:number){
+  const particles=snow.flakes.map(flake=>({...flake}));
   await workshop.ready;
   await workshop.load(card.view);
   const out=document.createElement('canvas'),t=words[card.language];
@@ -29,7 +30,7 @@ export async function makePostcard(workshop:Workshop,snow:Snowfield,card:Card,cl
   out.width=w;out.height=h;
   const c=out.getContext('2d')!;
   const g=framing(w,h,clean?'clean':'postcard');
-  workshop.paint(c,w,h,g,{view:card.view,lighting:card.lighting,time,angle,zoom,tilt:0,quality:2,static:false},snow);
+  workshop.paint(c,w,h,g,{view:card.view,lighting:card.lighting,time,angle,zoom,tilt:0,quality:2,static:false},particles);
   if(clean)return out;
   const margin=106,x=159,textWidth=760;
   const ink=c.createLinearGradient(0,0,w*.5,0);

@@ -178,7 +178,7 @@ new ResizeObserver(resize).observe(stage);
 function paint(){
   ctx!.setTransform(dpr,0,0,dpr,0,0);
   workshop.paint(ctx!,w,h,g,{view:display,lighting:state.lighting,angle,zoom,time:frameTime,tilt,quality,static:motion.matches,
-    from:previousView,mix:transition},snow);
+    from:previousView,mix:transition},snow.flakes);
   dirty=false;count++;
 }
 function clock(now:number){
@@ -217,7 +217,7 @@ function shake(force=1,direction=0){
   music.shake();dirty=true;
 }
 async function setView(view:View,initial=false){
-  if(ready&&!failed&&!initial&&view===state.view&&view===display)return;
+  if(ready&&!failed&&!loading&&!initial&&view===state.view&&view===display)return;
   requestedView=view;
   const token=++selected;
   if(initial||view!==display||!ready){loading=true;failed=false;updateLabels();}

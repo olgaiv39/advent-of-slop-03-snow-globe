@@ -1,17 +1,14 @@
 import { clamp } from './snow.js';
-import type { Snowfield } from './snow.js';
+import type { Flake } from './snow.js';
+import { caustics, limitGlass, orb, plinth, radial, reflections, seat } from './glass.js';
+import { AssetCache } from './assets.js';
+import type { Frame, Geometry, Lighting, Point, Road, View } from './geometry.js';
+export { framing, lights, views } from './geometry.js';
+export type { Geometry, Lighting, View } from './geometry.js';
 import { paintRoofs } from './rooftops.js';
 import { refineRiverfront, riverReflections } from './riverfront.js';
 import { excludeUpperBridge, paintBridgeReflections, paintUpperBridge } from './upper-bridge.js';
 
-export const views=['victory','river','upper'] as const;
-export type View=typeof views[number];
-export const lights=['blue','evening','midnight'] as const;
-export type Lighting=typeof lights[number];
-export type Geometry={x:number;y:number;r:number};
-type Point=readonly [number,number];
-type Road=readonly Point[];
-type Frame={view:View;lighting:Lighting;angle:number;zoom:number;time:number;tilt:number;quality:number;static:boolean;from?:View;mix?:number};
 const root=new URL('./art/',document.baseURI);
 function load(name:string){
   const image=new Image();
@@ -30,26 +27,11 @@ const miniatures:Record<View,{width:number;base:number;shelves:number;seed:numbe
   river:{width:1.83,base:.719,shelves:1,seed:348},
   upper:{width:1.75,base:.746,shelves:1,seed:495},
 };
-export function framing(width:number,height:number,form:'wide'|'tall'|'quiet'|'postcard'|'clean'):Geometry{
-  const independent=form==='clean'||form==='quiet';
-  const narrow=form==='tall';
-  const short=narrow&&height<552;
-  const r=Math.min(width*(narrow?.456:independent?.43:.333),height*(short?.311:narrow?.337:form==='postcard'?.347:.398));
-  return {x:width*(narrow||independent?.5:form==='postcard'?.669:.656),y:height*(short?.522:narrow?.545:form==='postcard'?.479:.451),r};
-}
 const createLayer=()=>document.createElement('canvas');
 const ease=(n:number)=>n*n*(3-2*n);
-function radial(c:CanvasRenderingContext2D,x:number,y:number,r:number,stops:readonly (readonly [number,string])[]){
-  const g=c.createRadialGradient(x,y,0,x,y,Math.max(1,r));
-  for(const [a,b] of stops)g.addColorStop(a,b);
-  return g;
-}
 function cover(c:CanvasRenderingContext2D,img:HTMLImageElement,w:number,h:number,align=.62){
   const scale=Math.max(w/img.width,h/img.height),iw=img.width*scale,ih=img.height*scale;
   c.drawImage(img,(w-iw)*align,(h-ih)*.69,iw,ih);
-}
-function orb(c:CanvasRenderingContext2D,x:number,y:number,r:number){
-  c.beginPath();c.arc(x,y,r,0,Math.PI*2);
 }
 function shadePhoto(p:Photo,lighting:Lighting,view:View){
   if(p.lighting===lighting)return p.grade;
@@ -238,12 +220,12 @@ function water(c:CanvasRenderingContext2D,p:Placement,view:View,f:Frame){
   }
   c.restore();
 }
-function flakes(c:CanvasRenderingContext2D,g:Geometry,snow:Snowfield,front:boolean,f:Frame){
+function flakes(c:CanvasRenderingContext2D,g:Geometry,snow:readonly Flake[],front:boolean,f:Frame){
   const {x,y,r}=g;
-  const count=f.quality>1?snow.flakes.length:Math.floor(snow.flakes.length*.63);
+  const count=f.quality>1?snow.length:Math.floor(snow.length*.63);
   const power=profiles[f.lighting].flake;
   for(let i=0;i<count;i++){
-    const p=snow.flakes[i]!;
+    const p=snow[i]!;
     if((p.z>=.025)!==front)continue;
     const perspective=1+p.z*.14;
     const xx=x+p.x*r*perspective,yy=y+p.y*r*perspective;
@@ -273,103 +255,22 @@ function ledge(c:CanvasRenderingContext2D,g:Geometry,view:View){
   c.fillStyle=radial(c,0,0,r*.48,[[0,'#534334a2'],[.66,'#3b2e2582'],[1,'#33282100']]);
   c.fillRect(-r*.48,-r*.48,r*.96,r*.96);c.restore();
 }
-function seat(c:CanvasRenderingContext2D,g:Geometry,front:boolean){
-  const {x,y,r}=g,cy=y+r*.900,wide=r*.551,tall=r*.111;
-  const metal=c.createLinearGradient(x-wide,cy,x+wide,cy+tall);
-  metal.addColorStop(0,'#5d482b');metal.addColorStop(.26,'#a08052');metal.addColorStop(.56,'#33291e');
-  metal.addColorStop(.85,'#85633e');metal.addColorStop(1,'#cc9f62');
-  if(!front){
-    c.fillStyle='#151311';
-    c.beginPath();c.ellipse(x,cy,wide,tall,0,0,Math.PI*2);c.fill();
-    c.strokeStyle=metal;c.lineWidth=r*.0085;c.stroke();
-  }else{
-    const lip=c.createLinearGradient(0,cy-r*.031,0,cy+tall);
-    lip.addColorStop(0,'#221b16');lip.addColorStop(.45,'#2d2117');lip.addColorStop(1,'#755233');
-    c.fillStyle=lip;
-    c.beginPath();c.ellipse(x,cy,wide,tall,0,0,Math.PI);
-    c.bezierCurveTo(x-wide*.68,cy+tall*.64,x+wide*.67,cy+tall*.60,x+wide,cy);c.fill();
-    c.strokeStyle=metal;c.lineWidth=r*.0085;
-    c.beginPath();c.ellipse(x,cy,wide,tall,0,.03,Math.PI-.03);c.stroke();
-    c.strokeStyle='#e2bc8350';c.lineWidth=r*.0022;
-    c.beginPath();c.ellipse(x,cy-r*.008,wide*.967,tall*.79,0,.03,Math.PI-.03);c.stroke();
-  }
-}
-function limitGlass(c:CanvasRenderingContext2D,g:Geometry){
-  c.beginPath();c.rect(g.x-g.r-1,g.y-g.r-1,g.r*2+2,g.r*1.904+1);c.clip();
-}
-function caustics(c:CanvasRenderingContext2D,g:Geometry,f:Frame){
-  const {x,y,r}=g;
-  c.save();limitGlass(c,g);orb(c,x,y,r);c.clip();
-  // Thin outer optical zone with a curved studio reflection and a lower caustic.
-  const edge=c.createRadialGradient(x,y,r*.79,x,y,r);
-  edge.addColorStop(0,'#bbc7df00');edge.addColorStop(.77,'#8daed12b');
-  edge.addColorStop(.895,'#0d1e2d60');edge.addColorStop(.975,'#e9f1fb74');edge.addColorStop(1,'#f1dfbf38');
-  c.fillStyle=edge;c.fillRect(x-r,y-r,r*2,r*2);
-  const window=c.createLinearGradient(x-r*.92,y-r*.59,x-r*.39,y-r*.21);
-  window.addColorStop(0,'#f7f3e718');window.addColorStop(.25,'#e1e9fa8c');
-  window.addColorStop(.62,'#c6daea49');window.addColorStop(1,'#a0b7d400');
-  c.globalAlpha=.72+profiles[f.lighting].shine*.22;
-  c.fillStyle=window;c.beginPath();c.moveTo(x-r*.89,y-r*.40);
-  c.bezierCurveTo(x-r*.82,y-r*.69,x-r*.68,y-r*.79,x-r*.51,y-r*.855);
-  c.bezierCurveTo(x-r*.65,y-r*.736,x-r*.79,y-r*.44,x-r*.855,y-r*.18);
-  c.bezierCurveTo(x-r*.866,y-r*.27,x-r*.888,y-r*.32,x-r*.89,y-r*.40);c.fill();
-  const reflection=radial(c,x-r*.675,y-r*.695,r*.26,[[0,'#f5f2e954'],[.46,'#dedfeb26'],[1,'#a2b3cd00']]);
-  c.fillStyle=reflection;c.fillRect(x-r*.98,y-r*.98,r*.55,r*.57);
-  const grad=c.createLinearGradient(x-r,y-r,x+r,y+r);
-  grad.addColorStop(0,'#e6f4ffc0');grad.addColorStop(.44,'#99c1e044');grad.addColorStop(.75,'#e7b66c80');grad.addColorStop(1,'#f5d49026');
-  c.strokeStyle=grad;c.lineWidth=Math.max(.9,r*.0049);c.beginPath();c.arc(x,y,r*.989,-2.36,-.37);c.stroke();
-  c.strokeStyle='#ffdc9678';c.lineWidth=Math.max(.8,r*.0026);c.beginPath();c.arc(x,y,r*.973,-.23,.54);c.stroke();
-  c.strokeStyle='#d5efff41';c.lineWidth=r*.004;c.beginPath();c.arc(x,y,r*.985,2.14,3.54);c.stroke();
-  const contact=radial(c,x+r*.11,y+r*.84,r*.53,[[0,'#d6c1a844'],[.48,'#d7ad7831'],[1,'#b3cde000']]);
-  c.save();c.translate(x,y+r*.84);c.scale(1,.25);c.translate(-x,-(y+r*.84));c.fillStyle=contact;
-  c.fillRect(x-r*.50,y+r*.32,r,r*1.04);c.restore();
-  const rim=c.createLinearGradient(x-r*.70,y+r*.48,x+r*.64,y+r*.80);
-  rim.addColorStop(0,'#b6d0e112');rim.addColorStop(.48,'#d1e1ea65');rim.addColorStop(1,'#e2b57034');
-  c.strokeStyle=rim;c.lineWidth=r*.0032;
-  c.beginPath();c.arc(x,y,r*.972,.60,1.14);c.stroke();
-  c.restore();
-}
-const warmFlares:readonly Point[]=[[.56,-.68],[.73,-.56],[.88,-.36],[.92,-.13],[.99,.05]];
-function reflections(c:CanvasRenderingContext2D,g:Geometry,f:Frame){
-  const {x,y,r}=g;
-  c.save();limitGlass(c,g);orb(c,x,y,r*.998);c.clip();
-  for(const [i,[u,v]] of warmFlares.entries()){
-    const k=r*(i%2?.049:.035),xx=x+r*(u-f.angle*.025),yy=y+r*v;
-    c.globalAlpha=(.67+Math.sin(f.time*.58+i)*.15)*profiles[f.lighting].shine;
-    c.fillStyle=radial(c,xx,yy,k,[[0,'#ffeabdcd'],[.22,'#f6c786a1'],[.57,'#e89d5d42'],[1,'#f3bb7800']]);
-    c.fillRect(xx-k,yy-k,k*2,k*2);
-  }
-  c.restore();
-}
-function plinth(c:CanvasRenderingContext2D,g:Geometry,img:HTMLImageElement){
-  const {x,y,r}=g,v=y+r*.795,width=r*1.58,height=width*img.height/img.width;
-  c.drawImage(img,x-width*.5,v,width,height);
-  const lettering=Math.max(9,r*.049);
-  c.save();c.textBaseline='middle';c.textAlign='center';c.font=`600 ${lettering}px Georgia,serif`;
-  c.fillStyle='#bd914e66';c.fillText('M I N S K',x,v+height*.664+Math.max(1,r*.0023));
-  c.fillStyle='#372815';c.fillText('M I N S K',x,v+height*.664);
-  c.restore();
-}
-
 export class Workshop {
   private room?:HTMLImageElement;
   private base?:HTMLImageElement;
+  private readonly sources=new AssetCache(load);
   private readonly models=new Map<View,Photo>();
-  private readonly pending=new Map<View,Promise<void>>();
-  private starting?:Promise<void>;
-  get ready(){
-    return this.starting??=Promise.all([
-      this.room?Promise.resolve():load('room').then(img=>{this.room=img;}),
-      this.base?Promise.resolve():load('base').then(img=>{this.base=img;}),
+  get ready():Promise<void>{
+    return Promise.all([
+      this.sources.get('room').then(img=>{this.room=img;}),
+      this.sources.get('base').then(img=>{this.base=img;}),
       this.load('victory'),
-    ]).then(()=>undefined).catch(error=>{this.starting=undefined;throw error;});
+    ]).then(()=>undefined);
   }
-  load(view:View):Promise<void>{
-    if(this.models.has(view))return Promise.resolve();
-    const seen=this.pending.get(view);
-    if(seen)return seen;
-    const task=load(view).then(source=>{this.models.set(view,{source,grade:createLayer()});}).finally(()=>this.pending.delete(view));
-    this.pending.set(view,task);return task;
+  async load(view:View):Promise<void>{
+    if(this.models.has(view))return;
+    const source=await this.sources.get(view);
+    if(!this.models.has(view))this.models.set(view,{source,grade:createLayer()});
   }
   private miniature(c:CanvasRenderingContext2D,g:Geometry,view:View,f:Frame,opacity:number){
     const model=this.models.get(view);if(!model||opacity<.005)return;
@@ -379,25 +280,8 @@ export class Workshop {
     embers(c,placement,view,f);
     c.restore();
   }
-  paint(c:CanvasRenderingContext2D,w:number,h:number,g:Geometry,f:Frame,snow:Snowfield){
+  private paintInterior(c:CanvasRenderingContext2D,w:number,h:number,g:Geometry,f:Frame,snow:readonly Flake[]){
     const {x,y,r}=g,profile=profiles[f.lighting];
-    c.fillStyle='#130f0e';c.fillRect(0,0,w,h);
-    if(this.room)cover(c,this.room,w,h);
-    const halo=radial(c,x-r*.11,y+r*.03,r*1.51,[[0,'#667b8a33'],[.61,'#697b9114'],[1,'#737c9000']]);
-    c.fillStyle=halo;c.fillRect(x-r*1.7,y-r*1.6,r*3.4,r*3.1);
-
-    const ground=y+r*1.30;
-    c.save();c.translate(x+r*.07,ground+r*.05);c.scale(1,.17);c.translate(-(x+r*.07),-(ground+r*.05));
-    c.fillStyle=radial(c,x+r*.07,ground+r*.05,r*.90,[[0,'#bc7f384b'],[.52,'#ae713c21'],[1,'#c37f4400']]);
-    c.fillRect(x-r,ground-r,r*2,r*2);c.restore();
-    c.save();c.translate(x,ground);c.scale(1,.21);c.translate(-x,-ground);
-    c.fillStyle=radial(c,x,ground,r*1.17,[[0,'#090704fb'],[.55,'#120b09b8'],[1,'#1c130a00']]);
-    c.fillRect(x-r*1.2,ground-r*1.2,r*2.4,r*2.4);
-    c.restore();
-
-    c.save();
-    c.translate(x,y+r*1.25);c.rotate(f.tilt);c.translate(-x,-(y+r*1.25));
-    if(this.base){plinth(c,g,this.base);seat(c,g,false);}
     c.save();limitGlass(c,g);orb(c,x,y,r*.997);c.clip();
     if(this.room){
       c.save();c.globalAlpha=.71;
@@ -427,7 +311,28 @@ export class Workshop {
     }else this.miniature(c,g,f.view,f,1);
     flakes(c,g,snow,true,f);
     c.restore();
-    caustics(c,g,f);reflections(c,g,f);
+  }
+  paint(c:CanvasRenderingContext2D,w:number,h:number,g:Geometry,f:Frame,snow:readonly Flake[]){
+    const {x,y,r}=g,profile=profiles[f.lighting];
+    c.fillStyle='#130f0e';c.fillRect(0,0,w,h);
+    if(this.room)cover(c,this.room,w,h);
+    const halo=radial(c,x-r*.11,y+r*.03,r*1.51,[[0,'#667b8a33'],[.61,'#697b9114'],[1,'#737c9000']]);
+    c.fillStyle=halo;c.fillRect(x-r*1.7,y-r*1.6,r*3.4,r*3.1);
+
+    const ground=y+r*1.30;
+    c.save();c.translate(x+r*.07,ground+r*.05);c.scale(1,.17);c.translate(-(x+r*.07),-(ground+r*.05));
+    c.fillStyle=radial(c,x+r*.07,ground+r*.05,r*.90,[[0,'#bc7f384b'],[.52,'#ae713c21'],[1,'#c37f4400']]);
+    c.fillRect(x-r,ground-r,r*2,r*2);c.restore();
+    c.save();c.translate(x,ground);c.scale(1,.21);c.translate(-x,-ground);
+    c.fillStyle=radial(c,x,ground,r*1.17,[[0,'#090704fb'],[.55,'#120b09b8'],[1,'#1c130a00']]);
+    c.fillRect(x-r*1.2,ground-r*1.2,r*2.4,r*2.4);
+    c.restore();
+
+    c.save();
+    c.translate(x,y+r*1.25);c.rotate(f.tilt);c.translate(-x,-(y+r*1.25));
+    if(this.base){plinth(c,g,this.base);seat(c,g,false);}
+    this.paintInterior(c,w,h,g,f,snow);
+    caustics(c,g,profile.shine);reflections(c,g,f,profile.shine);
     if(this.base)seat(c,g,true);
     c.restore();
   }
